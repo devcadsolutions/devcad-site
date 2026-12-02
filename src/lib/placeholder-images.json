@@ -1,6 +1,24 @@
 {
   "placeholderImages": [
     {
+      "id": "outflo-home",
+      "description": "OutFlo streetwear storefront hero with campaign imagery and the Drop 001 collection.",
+      "imageUrl": "/portfolio/outflo/hero.jpg",
+      "imageHint": "streetwear storefront hero"
+    },
+    {
+      "id": "outflo-concrete-hoodie",
+      "description": "OutFlo Concrete Box Hoodie product image from the interactive garment catalog.",
+      "imageUrl": "/portfolio/outflo/concrete-hoodie.jpg",
+      "imageHint": "streetwear hoodie product"
+    },
+    {
+      "id": "outflo-transit-cargo",
+      "description": "OutFlo Transit Utility Cargo product image from the Drop 001 catalog.",
+      "imageUrl": "/portfolio/outflo/transit-cargo.jpg",
+      "imageHint": "utility cargo product"
+    },
+    {
       "id": "project-1",
       "description": "A detailed CAD model of a mechanical assembly.",
       "imageUrl": "https://images.unsplash.com/photo-1715498886718-652e4c5c27b3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxDQUQlMjBtb2RlbHxlbnwwfHx8fDE3NzE1NTI0NTF8MA&ixlib=rb-4.1.0&q=80&w=1080",
