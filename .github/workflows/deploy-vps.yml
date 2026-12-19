@@ -1,0 +1,140 @@
+# Deploys the static site on the `live` branch to the devcad.tech VPS.
+#
+# The `live` branch holds only built files (published by scripts/publish-live.sh),
+# plus this workflow so that a push to `live` runs it.
+#
+# On the VPS it stages the new files next to the `devcad-main` web root, swaps them in,
+# restarts only `devcad-main`, then checks the public site. If a check fails it swaps
+# the previous release back. The last 3 previous releases are kept for rollback.
+#
+# Repository secrets needed (Settings > Secrets and variables > Actions):
+#   VPS_HOST     - VPS hostname or IP
+#   VPS_USER     - SSH user that can run docker (e.g. root)
+#   VPS_SSH_KEY  - private key for that user (the public key is in its authorized_keys)
+# Optional repository variables:
+#   VPS_PORT        - SSH port (default 22)
+#   SITE_CONTAINER  - container serving devcad.tech (default devcad-main)
+#   SITE_WEBROOT    - web root path inside the container (default /usr/share/nginx/html)
+
+name: Deploy devcad.tech to VPS
+
+on:
+  push:
+    branches:
+      - live
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SHA: ${{ github.sha }}
+      REPO_URL: https://github.com/${{ github.repository }}
+      CONTAINER: ${{ vars.SITE_CONTAINER || 'devcad-main' }}
+      WEBROOT: ${{ vars.SITE_WEBROOT || '/usr/share/nginx/html' }}
+      PORT: ${{ vars.VPS_PORT || '22' }}
+    steps:
+      - name: Check secrets are set
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          missing=""
+          [ -n "$VPS_HOST" ] || missing="$missing VPS_HOST"
+          [ -n "$VPS_USER" ] || missing="$missing VPS_USER"
+          [ -n "$VPS_SSH_KEY" ] || missing="$missing VPS_SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+
+      - name: Set up SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Stage, swap and restart on the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            "SHA='$SHA' REPO_URL='$REPO_URL' CONTAINER='$CONTAINER' WEBROOT='$WEBROOT' bash -s" <<'REMOTE'
+          set -euo pipefail
+          SRC=$(docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$WEBROOT\"}}{{.Source}}{{end}}{{end}}" "$CONTAINER")
+          if [ -z "$SRC" ] || [ ! -d "$SRC" ]; then
+            echo "Could not find the host folder mounted at $WEBROOT in $CONTAINER"
+            exit 1
+          fi
+          echo "Web root on host: $SRC"
+          SHORT=${SHA:0:7}
+          STAGE="$SRC.incoming-$SHORT"
+          rm -rf "$STAGE"
+          git clone --quiet --depth 1 --branch live "$REPO_URL" "$STAGE"
+          if [ "$(git -C "$STAGE" rev-parse HEAD)" != "$SHA" ]; then
+            echo "Cloned commit does not match $SHA (a newer push?). Stopping."
+            rm -rf "$STAGE"
+            exit 1
+          fi
+          rm -rf "$STAGE/.git" "$STAGE/.github"
+          [ -f "$STAGE/index.html" ] || { echo "No index.html in the build"; rm -rf "$STAGE"; exit 1; }
+          PREV="$SRC.prev-$(date -u +%Y%m%d%H%M%S)"
+          mv "$SRC" "$PREV"
+          mv "$STAGE" "$SRC"
+          echo "$PREV" > "$SRC.last-prev"
+          docker restart "$CONTAINER" >/dev/null
+          echo "Swapped in $SHORT. Previous release kept at $PREV"
+          # keep the 3 newest previous releases
+          ls -1dt "$SRC".prev-* 2>/dev/null | tail -n +4 | xargs -r rm -rf
+          REMOTE
+
+      - name: Check the live site
+        id: check
+        run: |
+          ok=1
+          sleep 5
+          check() {
+            local url="$1" want="$2"
+            local body
+            body=$(curl -fsSL --retry 5 --retry-delay 3 "$url") || { echo "::error::$url did not load"; ok=0; return; }
+            if [ -n "$want" ] && ! grep -qF "$want" <<<"$body"; then
+              echo "::error::$url loaded but is missing: $want"
+              ok=0
+            fi
+          }
+          check "https://devcad.tech/" "Revit and AutoCAD tools"
+          check "https://devcad.tech/services/" ""
+          check "https://devcad.tech/work/" ""
+          check "https://ai.devcad.tech/" ""
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          [ "$ok" = 1 ]
+
+      - name: Roll back if the check failed
+        if: failure() && steps.check.outcome == 'failure'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            "CONTAINER='$CONTAINER' WEBROOT='$WEBROOT' bash -s" <<'REMOTE'
+          set -euo pipefail
+          SRC=$(docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$WEBROOT\"}}{{.Source}}{{end}}{{end}}" "$CONTAINER")
+          PREV=$(cat "$SRC.last-prev")
+          FAILED="$SRC.failed-$(date -u +%Y%m%d%H%M%S)"
+          mv "$SRC" "$FAILED"
+          mv "$PREV" "$SRC"
+          docker restart "$CONTAINER" >/dev/null
+          echo "Rolled back to $PREV. Failed release kept at $FAILED"
+          REMOTE
