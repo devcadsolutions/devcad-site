@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMeta, JsonLd, person } from "@/lib/seo";
 import type { Metadata } from "next";
 import RevisionCloud from "@/components/site/RevisionCloud";
 import MovingAvatar from "@/components/site/MovingAvatar";
@@ -10,9 +11,12 @@ import { siteConfig } from "@/config/site";
 import { steps } from "@/content/process";
 import { imageSize } from "@/lib/work";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Revit API & AutoCAD Automation Developer | DevCAD Solutions",
+  absoluteTitle: true,
+  description: "Custom Revit add-ins, AutoCAD .NET and AutoLISP tools, and Autodesk Platform Services workflows for AEC teams, by a civil engineer turned senior developer.",
+  path: "/",
+});
 
 const cs = (slug: string) => `/work/case-studies/${slug}/`;
 
@@ -106,7 +110,7 @@ const details = [
 
 
 const career = [
-  { year: "2025 to now", role: "Digital Solutions Programmer", org: "Cracknell, landscape architecture" },
+  { year: "2025 to now", role: "Senior Developer", org: "Cracknell, landscape architecture" },
   { year: "2022 to 2024", role: "CAD Software Developer", org: "Mechwest, Australia" },
   { year: "2021 to 2022", role: "CAD Software Developer", org: "T&G Corporation, Perth" },
   { year: "2019 to 2021", role: "Assistant Design Engineer", org: "Kawasaki Heavy Industries Design & Technical Service" },
@@ -119,25 +123,41 @@ const rows = ["1", "2", "3", "4"];
 export default function Home() {
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "ProfessionalService",
-            name: "DevCAD Solutions",
-            url: siteConfig.url,
-            email: siteConfig.links.email,
-            description: siteConfig.description,
-            areaServed: "Worldwide",
-            founder: {
-              "@type": "Person",
-              name: "Justine Bautista",
-              jobTitle: "CAD and BIM software developer",
-              sameAs: [siteConfig.links.linkedin],
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebSite",
+              "@id": `${siteConfig.url}/#website`,
+              url: `${siteConfig.url}/`,
+              name: "DevCAD Solutions",
+              publisher: { "@id": `${siteConfig.url}/#business` },
             },
-            knowsAbout: ["Revit API", "AutoCAD .NET", "AutoLISP", "Autodesk Platform Services", "BIM automation"],
-          }),
+            {
+              "@type": "ProfessionalService",
+              "@id": `${siteConfig.url}/#business`,
+              name: "DevCAD Solutions",
+              url: `${siteConfig.url}/`,
+              logo: `${siteConfig.url}/icon.svg`,
+              image: siteConfig.ogImage,
+              email: siteConfig.links.email,
+              description: siteConfig.description,
+              areaServed: ["Australia", "Japan", "United Arab Emirates", "Philippines", "Worldwide"],
+              address: { "@type": "PostalAddress", addressCountry: "PH" },
+              founder: { "@id": person["@id"] },
+              knowsAbout: person.knowsAbout,
+              hasOfferCatalog: {
+                "@type": "OfferCatalog",
+                name: "Automation services",
+                itemListElement: siteConfig.services.map((s) => ({
+                  "@type": "Offer",
+                  itemOffered: { "@type": "Service", name: s.title, description: s.description },
+                })),
+              },
+            },
+            person,
+          ],
         }}
       />
       {/* Hero, drawn as sheet A-001 */}
@@ -166,7 +186,7 @@ export default function Home() {
             </h1>
             <div className="hero-copy">
               <p className="lede">
-                Civil engineer turned developer. I build Revit add-ins, AutoCAD automation and Autodesk cloud
+                Civil engineer turned senior software developer. I build Revit add-ins, AutoCAD automation and Autodesk cloud
                 workflows for AEC firms.
               </p>
               <div className="hero-actions">
@@ -368,7 +388,7 @@ export default function Home() {
       <section className="section" aria-labelledby="about-title">
         <div className="wrap about">
           <figure className="portrait" style={{ margin: 0 }}>
-            <img src="/profile/prof-pic.png" alt="Illustrated portrait of Justine Bautista at a desk with drawings and code" width={800} height={800} loading="lazy" />
+            <img src="/profile/prof-pic.jpg" alt="Illustrated portrait of Justine Bautista at a desk with drawings and code" width={800} height={800} loading="lazy" />
             <figcaption className="lettering">Justine Bautista, CE</figcaption>
           </figure>
           <div>

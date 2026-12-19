@@ -18,5 +18,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...orderedProjects.map((p) => caseStudyHref(p.slug)),
     ...publishedNotes.filter((n) => !n.draft).flatMap((n, i) => (i === 0 ? ["/notes/", `/notes/${n.slug}/`] : [`/notes/${n.slug}/`])),
   ];
-  return paths.map((p) => ({ url: `${base}${p}`, lastModified: new Date() }));
+  const priority = (p: string) => (p === "/" ? 1 : ["/services/", "/work/", "/about/", "/contact/"].includes(p) ? 0.8 : 0.6);
+  return paths.map((p) => ({ url: `${base}${p}`, lastModified: new Date(), changeFrequency: "monthly" as const, priority: priority(p) }));
 }

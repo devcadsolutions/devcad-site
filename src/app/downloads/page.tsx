@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { PageHead } from "@/components/site/parts";
 import { siteConfig } from "@/config/site";
 
-export const metadata: Metadata = {
-  title: "Downloads",
-  description: "Small AutoLISP routines for everyday AutoCAD drafting from DevCAD Solutions.",
-  alternates: { canonical: "/downloads/" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Free AutoLISP Routines for AutoCAD",
+  description: "Download small, free AutoLISP routines for everyday AutoCAD drafting, written and tested by DevCAD Solutions.",
+  path: "/downloads/",
+});
 
 export default function DownloadsPage() {
   const items = siteConfig.downloads;

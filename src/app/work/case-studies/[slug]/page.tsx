@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta, JsonLd, breadcrumbs, absUrl, person } from "@/lib/seo";
 import Link from "next/link";
 import SplitText from "@/components/motion/SplitText";
 import SheetDraw from "@/components/motion/SheetDraw";
@@ -20,12 +21,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = getProjectBySlug(slug);
   if (!p) return { title: "Case study" };
   const img = projectImages(p)[0];
-  return {
-    title: p.title,
-    description: p.overview,
-    alternates: { canonical: caseStudyHref(p.slug) },
-    openGraph: img ? { images: [{ url: img.src }] } : undefined,
-  };
+  const suffix = " | DevCAD Solutions";
+  const title = p.title.length + suffix.length > 60 ? `${p.title} | DevCAD` : p.title + suffix;
+  const description = p.overview.length > 158 ? p.overview.slice(0, 155).replace(/\s+\S*$/, "") + "..." : p.overview;
+  return pageMeta({ title, absoluteTitle: true, description, path: caseStudyHref(p.slug), image: img?.src, type: "article" });
 }
 
 export default async function CaseStudyPage({ params }: Props) {
@@ -40,8 +39,30 @@ export default async function CaseStudyPage({ params }: Props) {
   const prev = orderedProjects[(idx - 1 + orderedProjects.length) % orderedProjects.length];
   const next = orderedProjects[(idx + 1) % orderedProjects.length];
 
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: p.title,
+    headline: p.title,
+    description: p.overview,
+    url: absUrl(caseStudyHref(p.slug)),
+    image: images.length ? images.map((i) => absUrl(i.src)) : undefined,
+    keywords: [...p.tags, ...p.technologies].join(", "),
+    genre: cat?.label,
+    author: person,
+    ...(p.employer ? { sourceOrganization: { "@type": "Organization", name: p.employer } } : {}),
+  };
+
   return (
     <>
+      <JsonLd data={ld} />
+      <JsonLd
+        data={breadcrumbs([
+          { name: "Work", path: "/work/" },
+          ...(cat ? [{ name: cat.label, path: `/work/${cat.slug}/` }] : []),
+          { name: p.title, path: caseStudyHref(p.slug) },
+        ])}
+      />
       <section className="wrap" style={{ paddingTop: 8 }} aria-labelledby="page-title">
         <div className="sheet sheet-sm">
           <SheetDraw />

@@ -26,7 +26,7 @@ export const siteConfig = {
     { href: "/work/bim-tools", label: "BIM Tools", description: "Revit-centric case studies covering exports, reference handling, geometry workflows, and BIM delivery support.", hidden: false },
     { href: "/work/aps", label: "APS / Cloud Automation", description: "Cloud-connected case studies focused on Autodesk Platform Services, export workflows, model processing, and delivery support.", hidden: false },
     { href: "/work/desktop-software", label: "Desktop Software", description: "Desktop-style and workbook-driven tools for technical estimation, operational support, and internal delivery workflows.", hidden: false },
-    { href: "/work/web-apps-sites", label: "Web Apps & Sites", description: "Websites, client portals, dashboards, and browser-based applications.", hidden: false },
+    { href: "/work/web-apps-sites", label: "Web Apps & Sites", description: "Websites, client portals, dashboards and browser-based apps, including an Autodesk Platform Services model viewer, built with React.", hidden: false },
     { href: "/work/mobile-app", label: "Mobile App", description: "Mobile experiences, prototypes, and app case studies.", hidden: false },
   ],
   services: [

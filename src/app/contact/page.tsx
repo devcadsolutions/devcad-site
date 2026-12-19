@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { PageHead } from "@/components/site/parts";
 import BriefForm from "@/components/site/BriefForm";
 import { siteConfig } from "@/config/site";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "Send Justine a workflow you want automated in Revit, AutoCAD or Autodesk Platform Services.",
-  alternates: { canonical: "/contact/" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Hire a Revit & AutoCAD Automation Developer",
+  description: "Send a workflow your team repeats in Revit, AutoCAD or Autodesk Construction Cloud and get questions or a first scope back from Justine Bautista.",
+  path: "/contact/",
+});
 
 const next = [
   "I read what you sent and reply with questions or first thoughts.",

@@ -92,9 +92,9 @@ export const milestones: CareerMilestone[] = [
   },
   {
     period: "April 2025 - Present",
-    title: "Digital Solutions Programmer",
+    title: "Senior Developer",
     organization: "Cracknell",
-    location: "Paranaque, NCR / UAE-based company context",
+    location: "Parañaque, Metro Manila (UAE-based company)",
     shortDescription:
       "Builds CAD, BIM, Revit, AutoCAD, APS, and engineering automation tools for AEC teams.",
     details:

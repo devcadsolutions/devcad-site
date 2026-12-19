@@ -33,7 +33,7 @@
     {
       "id": "hero-image-1",
       "description": "Profile portrait for DevCAD Solutions.",
-      "imageUrl": "/profile/prof-pic.png",
+      "imageUrl": "/profile/prof-pic.jpg",
       "imageHint": "profile portrait"
     },
     {
@@ -63,7 +63,7 @@
     {
       "id": "footer-avatar",
       "description": "Profile portrait for DevCAD Solutions.",
-      "imageUrl": "/profile/prof-pic.png",
+      "imageUrl": "/profile/prof-pic.jpg",
       "imageHint": "profile portrait"
     },
     {

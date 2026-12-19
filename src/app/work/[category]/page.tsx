@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta, JsonLd, breadcrumbs } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, WorkCard } from "@/components/site/parts";
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
   const c = categories.find((x) => x.slug === category);
   if (!c) return { title: "Work" };
-  return { title: c.label, description: c.description, alternates: { canonical: `/work/${c.slug}/` } };
+  return pageMeta({ title: `${c.label} Case Studies`, description: c.description, path: `/work/${c.slug}/` });
 }
 
 export default async function CategoryPage({ params }: Props) {
@@ -25,6 +26,7 @@ export default async function CategoryPage({ params }: Props) {
 
   return (
     <>
+      <JsonLd data={breadcrumbs([{ name: "Work", path: "/work/" }, { name: c.label, path: `/work/${c.slug}/` }])} />
       <PageHead
         title={c.label}
         sheet={`W-${String(categories.indexOf(c) + 2).padStart(3, "0")}`}

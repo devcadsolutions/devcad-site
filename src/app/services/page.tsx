@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
+import { pageMeta, JsonLd, person } from "@/lib/seo";
 import Link from "next/link";
 import { PageHead } from "@/components/site/parts";
 import { siteConfig } from "@/config/site";
 import { steps } from "@/content/process";
 
-export const metadata: Metadata = {
-  title: "Services",
-  description:
-    "Revit API add-ins, AutoCAD .NET and AutoLISP automation, Autodesk Platform Services workflows, legacy tool modernisation and rollout documentation.",
-  alternates: { canonical: "/services/" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Revit API, AutoCAD & APS Automation Services",
+  description: "Revit API add-in development, AutoCAD .NET and AutoLISP automation, Autodesk Platform Services workflows and legacy LISP to C# modernisation for AEC firms.",
+  path: "/services/",
+});
 
 const examples: Record<string, string[]> = {
   "Revit API Tool Development": ["Toposolid from survey DWG", "Family placement from CAD blocks", "Detail legend generation", "Link manager and reference checks"],
@@ -30,6 +30,18 @@ const fit = [
 export default function ServicesPage() {
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: "DevCAD Solutions services",
+          itemListElement: siteConfig.services.map((s, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            item: { "@type": "Service", name: s.title, description: s.description, provider: { "@id": person["@id"] }, areaServed: "Worldwide" },
+          })),
+        }}
+      />
       <PageHead
         title="Services"
         sheet="S-001"

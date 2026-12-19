@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { PageHead, WorkCard } from "@/components/site/parts";
 
 import { categories, orderedProjects } from "@/lib/work";
 
-export const metadata: Metadata = {
-  title: "Work",
-  description:
-    "Case studies of Revit add-ins, AutoCAD automation, Autodesk Platform Services workflows and web apps built by Justine Bautista.",
-  alternates: { canonical: "/work/" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Revit, AutoCAD & APS Automation Case Studies",
+  description: "21 case studies of Revit add-ins, AutoCAD tools and Autodesk Platform Services workflows built for landscape, structural and plant design teams.",
+  path: "/work/",
+});
 
 export default function WorkPage() {
   return (

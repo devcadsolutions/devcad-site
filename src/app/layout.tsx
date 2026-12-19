@@ -17,6 +17,11 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   metadataBase: new URL(siteConfig.url),
+  applicationName: siteConfig.name,
+  authors: [{ name: 'Justine Bautista', url: `${siteConfig.url}/about/` }],
+  creator: 'Justine Bautista',
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
+  category: 'technology',
   openGraph: {
     type: 'website',
     locale: 'en_US',

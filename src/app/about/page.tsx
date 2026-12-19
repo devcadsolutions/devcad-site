@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { pageMeta, JsonLd, person } from "@/lib/seo";
 import Link from "next/link";
 import { PageHead } from "@/components/site/parts";
 import { milestones } from "@/content/career";
 import { siteConfig } from "@/config/site";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: "Justine Bautista is a civil engineer turned CAD and BIM software developer behind DevCAD Solutions.",
-  alternates: { canonical: "/about/" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "About Justine Bautista, Senior CAD & BIM Developer",
+  description: "Justine Bautista is a civil engineer and Senior Developer at Cracknell who builds Revit, AutoCAD and Autodesk Platform Services tools as DevCAD Solutions.",
+  path: "/about/",
+});
 
 const principles = [
   {
@@ -32,6 +33,7 @@ const principles = [
 export default function AboutPage() {
   return (
     <>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "ProfilePage", mainEntity: person }} />
       <PageHead
         title="About Justine"
         sheet="P-001"
@@ -46,7 +48,7 @@ export default function AboutPage() {
       <section className="section" style={{ paddingTop: 48 }} aria-labelledby="story-title">
         <div className="wrap about">
           <figure className="portrait" style={{ margin: 0 }}>
-            <img src="/profile/prof-pic.png" alt="Illustrated portrait of Justine Bautista at a desk with drawings and code" width={800} height={800} />
+            <img src="/profile/prof-pic.jpg" alt="Illustrated portrait of Justine Bautista at a desk with drawings and code" width={800} height={800} />
             <figcaption className="lettering">Justine Bautista</figcaption>
           </figure>
           <div>

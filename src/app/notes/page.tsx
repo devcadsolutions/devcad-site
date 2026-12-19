@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/site/parts";
 import { publishedNotes } from "@/content/notes";
 
-export const metadata: Metadata = {
-  title: "Notes",
+export const metadata: Metadata = pageMeta({
+  title: "Notes on Revit API, AutoCAD and APS",
   description: "Short technical notes on Revit API, AutoCAD and Autodesk Platform Services work.",
-  alternates: { canonical: "/notes/" },
-};
+  path: "/notes/",
+});
 
 const fmt = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
