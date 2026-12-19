@@ -3,12 +3,11 @@
 # The branch holds the static site files plus this workflow. It reuses this repo's
 # VPS_HOST / VPS_USER / VPS_SSH_KEY secrets (the same ones the devcad.tech deploy uses).
 #
-# On the VPS it finds the studio web root (a folder marked with .devcad-studio-root, or on the
-# first run the folder holding the old site's index.html + studio-preview.html + weflash-preview.html),
-# copies the current files aside as a backup, replaces the contents in place, then checks
-# the public site. If the check fails it restores the backup. The 3 newest backups are kept.
-#
-# Optional repository variable: STUDIO_WEBROOT, a host path that skips the search.
+# On the VPS it finds the studio site folder (marked with .devcad-studio-root, or on the first
+# run the folder holding the old homepage's files). If that sits in a releases/ folder with a
+# symlink to the live release, it adds a new release and re-points the link (restarting any
+# container that mounts it). Otherwise it backs the folder up and replaces its files in place.
+# It then checks the public site and switches back if the check fails.
 
 name: Deploy website.devcad.tech to VPS
 
@@ -31,7 +30,6 @@ jobs:
     env:
       SHA: ${{ github.sha }}
       PORT: ${{ vars.VPS_PORT || '22' }}
-      FIXED_ROOT: ${{ vars.STUDIO_WEBROOT }}
     steps:
       - uses: actions/checkout@v4
 
@@ -76,44 +74,65 @@ jobs:
           scp -i ~/.ssh/deploy_key -P "$PORT" -o BatchMode=yes /tmp/site.tgz "$VPS_USER@$VPS_HOST:/tmp/studio-$SHA.tgz"
           set -o pipefail
           ( ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
-            "SHA='$SHA' FIXED_ROOT='$FIXED_ROOT' bash -s" <<'REMOTE'
+            "SHA='$SHA' bash -s" <<'REMOTE'
           set -euo pipefail
           SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo -n"
-          if [ -n "$FIXED_ROOT" ]; then
-            ROOTS="$FIXED_ROOT"
-          else
-            ROOTS=$($SUDO find / -xdev \( -path /proc -o -path /sys -o -path '/var/lib/docker/overlay2' -o -path /tmp \) -prune -o -name .devcad-studio-root -type f -print 2>/dev/null | xargs -r -n1 dirname | grep -v '\.prev-' || true)
-            if [ -z "$ROOTS" ]; then
-              ROOTS=$($SUDO find / -xdev \( -path /proc -o -path /sys -o -path '/var/lib/docker/overlay2' -o -path /tmp \) -prune -o -name weflash-preview.html -type f -print 2>/dev/null \
-                | xargs -r -n1 dirname | grep -v '\.prev-' | while read -r d; do [ -f "$d/index.html" ] && [ -f "$d/studio-preview.html" ] && echo "$d"; done || true)
-            fi
-          fi
-          COUNT=$(printf '%s\n' "$ROOTS" | sed '/^$/d' | wc -l)
-          if [ "$COUNT" != 1 ]; then
-            echo "Expected exactly one studio web root, found $COUNT:"; printf '%s\n' "$ROOTS"
-            echo "Set the STUDIO_WEBROOT repository variable to the right folder and run again."
-            rm -f "/tmp/studio-$SHA.tgz"; exit 1
-          fi
-          ROOT=$(printf '%s\n' "$ROOTS" | sed '/^$/d')
-          echo "Studio web root: $ROOT"
+          PRUNE='( -path /proc -o -path /sys -o -path /var/lib/docker/overlay2 -o -path /tmp ) -prune -o'
           STAGE=$(mktemp -d)
-          tar -xzf "/tmp/studio-$SHA.tgz" -C "$STAGE"
-          rm -f "/tmp/studio-$SHA.tgz"
+          tar -xzf "/tmp/studio-$SHA.tgz" -C "$STAGE"; rm -f "/tmp/studio-$SHA.tgz"
           [ -f "$STAGE/index.html" ] || { echo "No index.html in upload"; exit 1; }
           echo "$SHA" > "$STAGE/.devcad-studio-root"
-          BACKUP="$ROOT.prev-$(date -u +%Y%m%d%H%M%S)"
-          $SUDO cp -a "$ROOT" "$BACKUP"
-          echo "$BACKUP" | $SUDO tee "$ROOT.last-prev" > /dev/null
-          echo BACKUP_TAKEN
-          OWNER=$(stat -c '%u:%g' "$ROOT/index.html" 2>/dev/null || stat -c '%u:%g' "$ROOT")
-          # Replace contents in place, so bind mounts and nginx keep pointing at the same folder
-          $SUDO find "$ROOT" -mindepth 1 -delete
-          $SUDO cp -a "$STAGE/." "$ROOT/"
-          $SUDO chown -R "$OWNER" "$ROOT"
-          $SUDO chmod -R u+rwX,go+rX "$ROOT"
+
+          # Old site folders: marked by an earlier deploy, or holding the old homepage's files
+          CANDS=$($SUDO find / -xdev $PRUNE -name .devcad-studio-root -type f -print 2>/dev/null | xargs -r -n1 dirname)
+          [ -n "$CANDS" ] || CANDS=$($SUDO find / -xdev $PRUNE -name weflash-preview.html -type f -print 2>/dev/null \
+            | xargs -r -n1 dirname | while read -r d; do [ -f "$d/index.html" ] && [ -f "$d/studio-preview.html" ] && echo "$d"; done)
+          CANDS=$(printf '%s\n' "$CANDS" | grep -v -E '\.prev-|^$' || true)
+          PARENTS=$(printf '%s\n' "$CANDS" | xargs -r -n1 dirname | sort -u)
+
+          if [ "$(printf '%s\n' "$PARENTS" | sed '/^$/d' | wc -l)" = 1 ] && [ "$(basename "$PARENTS")" = releases ]; then
+            # Release folders with a symlink to the live one
+            REL="$PARENTS"; BASE=$(dirname "$REL")
+            LINK=""
+            for l in $($SUDO find "$BASE" -maxdepth 1 -type l 2>/dev/null); do
+              t=$($SUDO readlink -f "$l"); case "$t" in "$REL"/*) LINK="$l"; break;; esac
+            done
+            [ -n "$LINK" ] || { echo "Found release folders but no link to the live release. Nothing changed."; exit 1; }
+            OLD=$($SUDO readlink "$LINK"); OLDABS=$($SUDO readlink -f "$LINK")
+            NEW="$REL/$(date -u +%Y%m%dT%H%M%SZ)"
+            OWNER=$(stat -c '%u:%g' "$OLDABS")
+            $SUDO cp -a "$STAGE" "$NEW"; $SUDO chown -R "$OWNER" "$NEW"; $SUDO chmod -R u+rwX,go+rX "$NEW"
+            case "$OLD" in /*) TARGET="$NEW";; *) TARGET="releases/$(basename "$NEW")";; esac
+            printf 'link\t%s\t%s\n' "$LINK" "$OLD" | $SUDO tee "$BASE/.studio-last-prev" > /dev/null
+            echo BACKUP_TAKEN
+            $SUDO ln -sfn "$TARGET" "$LINK.next" && $SUDO mv -T "$LINK.next" "$LINK"
+            # Containers that bind-mount the link resolved it when they started, so restart them
+            for c in $(docker ps -q 2>/dev/null); do
+              if docker inspect -f '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}' "$c" | grep -qx -e "$LINK" -e "$OLDABS"; then
+                printf 'container\t%s\n' "$c" | $SUDO tee -a "$BASE/.studio-last-prev" > /dev/null
+                docker restart "$c" > /dev/null && echo "Restarted a container serving the site"
+              fi
+            done
+            echo "Studio web root: $BASE"
+            echo "Switched to the new release. The previous release is kept."
+            ls -1dt "$REL"/* | tail -n +6 | while read -r d; do [ "$d" != "$NEW" ] && [ "$d" != "$OLDABS" ] && $SUDO rm -rf "$d"; done
+          elif [ "$(printf '%s\n' "$CANDS" | sed '/^$/d' | wc -l)" = 1 ]; then
+            # A single plain folder: back it up, then replace its contents in place
+            ROOT="$CANDS"
+            BACKUP="$ROOT.prev-$(date -u +%Y%m%d%H%M%S)"
+            $SUDO cp -a "$ROOT" "$BACKUP"
+            printf 'dir\t%s\t%s\n' "$ROOT" "$BACKUP" | $SUDO tee "$ROOT.studio-last-prev" > /dev/null
+            echo BACKUP_TAKEN
+            OWNER=$(stat -c '%u:%g' "$ROOT")
+            $SUDO find "$ROOT" -mindepth 1 -delete
+            $SUDO cp -a "$STAGE/." "$ROOT/"; $SUDO chown -R "$OWNER" "$ROOT"; $SUDO chmod -R u+rwX,go+rX "$ROOT"
+            echo "Studio web root: $ROOT.dirmode"
+            echo "Replaced the site files. A backup is kept."
+            ls -1dt "$ROOT".prev-* 2>/dev/null | tail -n +4 | xargs -r $SUDO rm -rf
+          else
+            echo "Could not tell which folder serves the site. Nothing changed."; exit 1
+          fi
           rm -rf "$STAGE"
-          echo "Deployed $SHA. Backup at $BACKUP"
-          ls -1dt "$ROOT".prev-* 2>/dev/null | tail -n +4 | xargs -r $SUDO rm -rf
           REMOTE
           ) | tee /tmp/deploy.log && status=0 || status=$?
           root=$(sed -n 's/^Studio web root: //p' /tmp/deploy.log)
@@ -143,9 +162,17 @@ jobs:
           ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" "ROOT='$ROOT' bash -s" <<'REMOTE'
           set -euo pipefail
           SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo -n"
-          BACKUP=$(cat "$ROOT.last-prev")
-          [ -d "$BACKUP" ] || { echo "Backup $BACKUP missing"; exit 1; }
-          $SUDO find "$ROOT" -mindepth 1 -delete
-          $SUDO cp -a "$BACKUP/." "$ROOT/"
-          echo "Restored $BACKUP into $ROOT"
+          case "$ROOT" in
+            *.dirmode)
+              R="${ROOT%.dirmode}"; BACKUP=$(cut -f3 "$R.studio-last-prev")
+              [ -d "$BACKUP" ] || { echo "Backup missing"; exit 1; }
+              $SUDO find "$R" -mindepth 1 -delete; $SUDO cp -a "$BACKUP/." "$R/"
+              echo "Restored the backup";;
+            *)
+              F="$ROOT/.studio-last-prev"
+              LINK=$(awk -F'\t' '$1=="link"{print $2}' "$F"); OLD=$(awk -F'\t' '$1=="link"{print $3}' "$F")
+              $SUDO ln -sfn "$OLD" "$LINK.next" && $SUDO mv -T "$LINK.next" "$LINK"
+              for c in $(awk -F'\t' '$1=="container"{print $2}' "$F"); do docker restart "$c" > /dev/null; done
+              echo "Switched back to the previous release";;
+          esac
           REMOTE
