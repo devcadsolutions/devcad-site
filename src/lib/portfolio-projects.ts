@@ -35,34 +35,6 @@ export type PortfolioProject = {
 
 export const portfolioProjects: PortfolioProject[] = [
   {
-    slug: "outflo-streetwear-storefront",
-    title: "OutFlo Interactive Streetwear Storefront",
-    categoryHref: "/work/web-apps-sites",
-    overview:
-      "Designed and built an editorial streetwear storefront for OutFlo, combining campaign storytelling, product discovery, interactive garment previews, and a working shopping flow in one immersive experience.",
-    engagement:
-      "A visual commerce experience for an independent streetwear label, built to make a limited collection feel tactile, focused, and distinct from a standard product grid.",
-    problem:
-      "OutFlo needed a storefront that could communicate its visual identity while still helping visitors browse Drop 001, inspect garments, choose variants, and manage a bag without losing the campaign feel.",
-    solution:
-      "Created a responsive vanilla JavaScript storefront with WebGL hero and product-stage effects, editorial lookbook sections, collection filters, product detail actions, bag and checkout interactions, newsletter capture, and reduced-motion support.",
-    result:
-      "Delivered a complete portfolio-ready commerce concept that demonstrates art-directed frontend work, interactive product presentation, responsive behavior, and practical storefront interaction design.",
-    tags: ["Website", "E-Commerce", "Streetwear", "Interactive UI", "WebGL", "Responsive Design"],
-    technologies: ["JavaScript", "Vite", "WebGL", "GSAP", "Lenis", "Responsive Web Design"],
-    keyFeatures: [
-      "Campaign-led hero with an animated OutFlo brand treatment inspired by “Outside the Flow.”",
-      "Drop 001 product catalog with category filtering and product actions",
-      "Interactive garment stage with liquid-lens and optical loupe effects",
-      "Editorial Field Notes lookbook and collection index sections",
-      "Bag drawer with product variants, quantities, and checkout handoff",
-      "Newsletter capture, focus trapping, keyboard support, and reduced-motion handling",
-    ],
-    imageId: "outflo-home",
-    imageIds: ["outflo-home", "outflo-concrete-hoodie", "outflo-transit-cargo"],
-    liveUrl: "https://devcadsolutions.github.io/outflo-site/",
-  },
-  {
     slug: "the-coffee-pup-ordering-web-app",
     title: "The Coffee Pup Ordering Web App",
     categoryHref: "/work/web-apps-sites",

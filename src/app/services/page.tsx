@@ -7,7 +7,7 @@ import { steps } from "@/content/process";
 export const metadata: Metadata = {
   title: "Services",
   description:
-    "Revit API add-ins, AutoCAD .NET and AutoLISP automation, Autodesk Platform Services workflows, legacy tool modernisation, websites and web apps, and rollout documentation.",
+    "Revit API add-ins, AutoCAD .NET and AutoLISP automation, Autodesk Platform Services workflows, legacy tool modernisation and rollout documentation.",
   alternates: { canonical: "/services/" },
 };
 
@@ -17,7 +17,6 @@ const examples: Record<string, string[]> = {
   "APS / Autodesk Cloud Automation": ["PDF and DWG extraction from Revit models", "Browser model viewers", "Large model and linked file packaging", "ACC permission management"],
   "BIM/CAD Workflow Automation": ["Model to spreadsheet reporting", "Drawing registers and document databases", "Timesheet and invoice automation"],
   "Legacy Tool Modernization": ["AutoLISP to C#/.NET", "Single-file scripts to supported add-ins", "Version upgrades across Revit releases"],
-  "Websites & Web Apps": ["Streetwear storefront with interactive product views", "Cafe ordering app with checkout", "Clothing shop and brand sites", "Browser model viewer on APS"],
   "Technical Documentation & Training": ["User guides and quick-start sheets", "Onboarding decks", "Rollout and support notes"],
 };
 
@@ -66,6 +65,10 @@ export default function ServicesPage() {
               </li>
             ))}
           </ul>
+          <p className="small" style={{ marginTop: 20 }}>
+            Looking for a business website or web app instead? That work lives at{" "}
+            <a href="https://website.devcad.tech/">DevCAD Studio (website.devcad.tech)</a>.
+          </p>
         </div>
       </section>
 
