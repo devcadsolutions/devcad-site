@@ -420,7 +420,7 @@ img { max-width: 100%; display: block; }
 .site-footer a:hover { text-decoration: underline; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- hero viewport with the moving avatar ---------- */
 
