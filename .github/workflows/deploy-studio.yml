@@ -1,0 +1,151 @@
+# Deploys the DevCAD Studio site on the `studio-live` branch to website.devcad.tech on the VPS.
+#
+# The branch holds the static site files plus this workflow. It reuses this repo's
+# VPS_HOST / VPS_USER / VPS_SSH_KEY secrets (the same ones the devcad.tech deploy uses).
+#
+# On the VPS it finds the studio web root (a folder marked with .devcad-studio-root, or on the
+# first run the folder holding the old site's index.html + studio-preview.html + weflash-preview.html),
+# copies the current files aside as a backup, replaces the contents in place, then checks
+# the public site. If the check fails it restores the backup. The 3 newest backups are kept.
+#
+# Optional repository variable: STUDIO_WEBROOT, a host path that skips the search.
+
+name: Deploy website.devcad.tech to VPS
+
+on:
+  push:
+    branches:
+      - studio-live
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-studio
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SHA: ${{ github.sha }}
+      PORT: ${{ vars.VPS_PORT || '22' }}
+      FIXED_ROOT: ${{ vars.STUDIO_WEBROOT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets are set
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          missing=""
+          [ -n "$VPS_HOST" ] || missing="$missing VPS_HOST"
+          [ -n "$VPS_USER" ] || missing="$missing VPS_USER"
+          [ -n "$VPS_SSH_KEY" ] || missing="$missing VPS_SSH_KEY"
+          [ -z "$missing" ] || { echo "::error::Missing repository secrets:$missing"; exit 1; }
+
+      - name: Set up SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          if printf '%s' "$VPS_SSH_KEY" | grep -q 'BEGIN'; then
+            printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/deploy_key
+          else
+            printf '%s' "$VPS_SSH_KEY" | tr -d ' \r\n\t' | base64 -d > ~/.ssh/deploy_key 2>/dev/null || true
+          fi
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1 || { echo "::error::VPS_SSH_KEY is not a valid private key"; exit 1; }
+          ssh-keyscan -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Pack the site
+        run: |
+          tar --exclude=.git --exclude=.github -czf /tmp/site.tgz .
+          tar -tzf /tmp/site.tgz | grep -qx './index.html' || { echo "::error::No index.html"; exit 1; }
+
+      - name: Upload, back up and swap on the VPS
+        id: deploy
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          scp -i ~/.ssh/deploy_key -P "$PORT" -o BatchMode=yes /tmp/site.tgz "$VPS_USER@$VPS_HOST:/tmp/studio-$SHA.tgz"
+          set -o pipefail
+          ( ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            "SHA='$SHA' FIXED_ROOT='$FIXED_ROOT' bash -s" <<'REMOTE'
+          set -euo pipefail
+          SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo -n"
+          if [ -n "$FIXED_ROOT" ]; then
+            ROOTS="$FIXED_ROOT"
+          else
+            ROOTS=$($SUDO find / -xdev \( -path /proc -o -path /sys -o -path '/var/lib/docker/overlay2' -o -path /tmp \) -prune -o -name .devcad-studio-root -type f -print 2>/dev/null | xargs -r -n1 dirname | grep -v '\.prev-' || true)
+            if [ -z "$ROOTS" ]; then
+              ROOTS=$($SUDO find / -xdev \( -path /proc -o -path /sys -o -path '/var/lib/docker/overlay2' -o -path /tmp \) -prune -o -name weflash-preview.html -type f -print 2>/dev/null \
+                | xargs -r -n1 dirname | grep -v '\.prev-' | while read -r d; do [ -f "$d/index.html" ] && [ -f "$d/studio-preview.html" ] && echo "$d"; done || true)
+            fi
+          fi
+          COUNT=$(printf '%s\n' "$ROOTS" | sed '/^$/d' | wc -l)
+          if [ "$COUNT" != 1 ]; then
+            echo "Expected exactly one studio web root, found $COUNT:"; printf '%s\n' "$ROOTS"
+            echo "Set the STUDIO_WEBROOT repository variable to the right folder and run again."
+            rm -f "/tmp/studio-$SHA.tgz"; exit 1
+          fi
+          ROOT=$(printf '%s\n' "$ROOTS" | sed '/^$/d')
+          echo "Studio web root: $ROOT"
+          STAGE=$(mktemp -d)
+          tar -xzf "/tmp/studio-$SHA.tgz" -C "$STAGE"
+          rm -f "/tmp/studio-$SHA.tgz"
+          [ -f "$STAGE/index.html" ] || { echo "No index.html in upload"; exit 1; }
+          echo "$SHA" > "$STAGE/.devcad-studio-root"
+          BACKUP="$ROOT.prev-$(date -u +%Y%m%d%H%M%S)"
+          $SUDO cp -a "$ROOT" "$BACKUP"
+          echo "$BACKUP" | $SUDO tee "$ROOT.last-prev" > /dev/null
+          echo BACKUP_TAKEN
+          OWNER=$(stat -c '%u:%g' "$ROOT/index.html" 2>/dev/null || stat -c '%u:%g' "$ROOT")
+          # Replace contents in place, so bind mounts and nginx keep pointing at the same folder
+          $SUDO find "$ROOT" -mindepth 1 -delete
+          $SUDO cp -a "$STAGE/." "$ROOT/"
+          $SUDO chown -R "$OWNER" "$ROOT"
+          $SUDO chmod -R u+rwX,go+rX "$ROOT"
+          rm -rf "$STAGE"
+          echo "Deployed $SHA. Backup at $BACKUP"
+          ls -1dt "$ROOT".prev-* 2>/dev/null | tail -n +4 | xargs -r $SUDO rm -rf
+          REMOTE
+          ) | tee /tmp/deploy.log && status=0 || status=$?
+          root=$(sed -n 's/^Studio web root: //p' /tmp/deploy.log)
+          # Only offer a rollback once a backup was actually taken
+          grep -q '^BACKUP_TAKEN$' /tmp/deploy.log && echo "root=$root" >> "$GITHUB_OUTPUT"
+          exit $status
+
+      - name: Check the live site
+        id: check
+        run: |
+          sleep 3
+          ok=1
+          body=$(curl -fsSL --retry 5 --retry-delay 3 -H 'Cache-Control: no-cache' "https://website.devcad.tech/?v=$SHA") || { echo "::error::Site did not load"; ok=0; }
+          grep -qF "Jobs a website can take" <<<"$body" || { echo "::error::Live page is not the new build"; ok=0; }
+          for p in studio.css studio.js assets/work/proessences.webp demos/loom.html; do
+            curl -fsSI "https://website.devcad.tech/$p" >/dev/null || { echo "::error::$p did not load"; ok=0; }
+          done
+          [ "$ok" = 1 ]
+
+      - name: Roll back if the check failed
+        if: failure() && steps.deploy.outputs.root != ''
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          ROOT: ${{ steps.deploy.outputs.root }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" "ROOT='$ROOT' bash -s" <<'REMOTE'
+          set -euo pipefail
+          SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo -n"
+          BACKUP=$(cat "$ROOT.last-prev")
+          [ -d "$BACKUP" ] || { echo "Backup $BACKUP missing"; exit 1; }
+          $SUDO find "$ROOT" -mindepth 1 -delete
+          $SUDO cp -a "$BACKUP/." "$ROOT/"
+          echo "Restored $BACKUP into $ROOT"
+          REMOTE
