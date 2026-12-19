@@ -20,6 +20,7 @@ const REAL_IMAGE_PREFIXES = [
   "projectforge-",
   "apex-digital-",
   "whats-my-tone-",
+  "outflo-",
   "autocad-palette",
 ];
 

@@ -89,7 +89,7 @@ export default async function CaseStudyPage({ params }: Props) {
           ) : (
             <div className="model cs-placeholder">
               <div className="model-bar"><span>{p.title}</span><span>{cat?.label}</span></div>
-              <DrawingPlaceholder code={code} title={p.title} />
+              <DrawingPlaceholder code={code} title={p.title} flow={p.flow} />
             </div>
           )}
         </div>

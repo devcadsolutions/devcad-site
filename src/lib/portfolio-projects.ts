@@ -17,6 +17,8 @@ export type PortfolioProject = {
   employer?: string;
   /** Shown as a notice when the project was done under employment */
   employerNote?: string;
+  /** Steps drawn as a process diagram when the project has no screenshot */
+  flow?: string[];
   /** Optional live URL, shown as an 'Open the live app' button */
   liveUrl?: string;
   /** Optional short screen recording (mp4/webm in /public), shown above the screenshots */
@@ -32,6 +34,34 @@ export type PortfolioProject = {
 };
 
 export const portfolioProjects: PortfolioProject[] = [
+  {
+    slug: "outflo-streetwear-storefront",
+    title: "OutFlo Interactive Streetwear Storefront",
+    categoryHref: "/work/web-apps-sites",
+    overview:
+      "Designed and built an editorial streetwear storefront for OutFlo, combining campaign storytelling, product discovery, interactive garment previews, and a working shopping flow in one immersive experience.",
+    engagement:
+      "A visual commerce experience for an independent streetwear label, built to make a limited collection feel tactile, focused, and distinct from a standard product grid.",
+    problem:
+      "OutFlo needed a storefront that could communicate its visual identity while still helping visitors browse Drop 001, inspect garments, choose variants, and manage a bag without losing the campaign feel.",
+    solution:
+      "Created a responsive vanilla JavaScript storefront with WebGL hero and product-stage effects, editorial lookbook sections, collection filters, product detail actions, bag and checkout interactions, newsletter capture, and reduced-motion support.",
+    result:
+      "Delivered a complete portfolio-ready commerce concept that demonstrates art-directed frontend work, interactive product presentation, responsive behavior, and practical storefront interaction design.",
+    tags: ["Website", "E-Commerce", "Streetwear", "Interactive UI", "WebGL", "Responsive Design"],
+    technologies: ["JavaScript", "Vite", "WebGL", "GSAP", "Lenis", "Responsive Web Design"],
+    keyFeatures: [
+      "Campaign-led hero with an animated OutFlo brand treatment inspired by “Outside the Flow.”",
+      "Drop 001 product catalog with category filtering and product actions",
+      "Interactive garment stage with liquid-lens and optical loupe effects",
+      "Editorial Field Notes lookbook and collection index sections",
+      "Bag drawer with product variants, quantities, and checkout handoff",
+      "Newsletter capture, focus trapping, keyboard support, and reduced-motion handling",
+    ],
+    imageId: "outflo-home",
+    imageIds: ["outflo-home", "outflo-concrete-hoodie", "outflo-transit-cargo"],
+    liveUrl: "https://devcadsolutions.github.io/outflo-site/",
+  },
   {
     slug: "the-coffee-pup-ordering-web-app",
     title: "The Coffee Pup Ordering Web App",
@@ -249,6 +279,7 @@ export const portfolioProjects: PortfolioProject[] = [
       "Provides workflow progress tracking for users",
       "Improves error reporting and troubleshooting logs",
     ],
+    flow: ["Revit model (ZIP)", "Upload to APS", "Model Derivative", "PDF + DWG sheets"],
     imageId: "service-digital-grid",
   },
   {
@@ -275,6 +306,7 @@ export const portfolioProjects: PortfolioProject[] = [
       "Browser-based access",
       "Reduced need for local Autodesk software",
     ],
+    flow: ["RVT / DWG file", "Upload + translate", "APS Viewer", "View in browser"],
     imageId: "website-dev-1",
   },
   {
@@ -301,6 +333,7 @@ export const portfolioProjects: PortfolioProject[] = [
       "Faster multi-user access handling",
       "Cleaner permission management flow",
     ],
+    flow: ["Pick project", "Choose users", "Set access", "Applied in ACC"],
     imageId: "website-dev-2",
   },
   {
@@ -327,6 +360,7 @@ export const portfolioProjects: PortfolioProject[] = [
       "Practical workflow for heavy project models",
       "Better handling of oversized model packages",
     ],
+    flow: ["Large RVT", "Trim + clean", "ZIP + chunk", "APS processing"],
     imageId: "service-digital-grid",
   },
   {
@@ -353,6 +387,7 @@ export const portfolioProjects: PortfolioProject[] = [
       "APS translation readiness",
       "Reduced broken-reference issues",
     ],
+    flow: ["Host RVT", "Collect links", "Relative folders", "ZIP for APS"],
     imageId: "about-image",
   },
   {
@@ -379,6 +414,7 @@ export const portfolioProjects: PortfolioProject[] = [
       "Lower failed-job risk",
       "More confident export setup",
     ],
+    flow: ["Preflight checklist", "Select model", "Run export", "Fewer failed jobs"],
     imageId: "training-material",
   },
   {
@@ -405,6 +441,7 @@ export const portfolioProjects: PortfolioProject[] = [
       "Reduced user confusion",
       "More productized APS experience",
     ],
+    flow: ["Step 1 Upload", "Translate", "Extract", "Step 6 Download"],
     imageId: "app-dev-1",
   },
   {
@@ -651,6 +688,7 @@ export const portfolioProjects: PortfolioProject[] = [
       "Assumptions and structural library",
       "Excel 2019-compatible formula structure",
     ],
+    flow: ["Member data", "Retrofit logic", "Quantities + cuts", "Cost summary"],
     imageId: "training-material",
   },
 ];

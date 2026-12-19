@@ -41,8 +41,96 @@ export function PageHead({
   );
 }
 
+/* Split a short label into at most two balanced lines. */
+function wrapLabel(label: string, max = 12): string[] {
+  if (label.length <= max) return [label];
+  const words = label.split(" ");
+  let best: string[] = [label];
+  let bestScore = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(" ");
+    const b = words.slice(i).join(" ");
+    const score = Math.max(a.length, b.length);
+    if (score < bestScore) {
+      bestScore = score;
+      best = [a, b];
+    }
+  }
+  return best;
+}
+
+/* A process diagram drawn in the sheet style, used where a project has no screenshot. */
+function FlowDiagram({ steps, code }: { steps: string[]; code: string }) {
+  const n = steps.length;
+  const boxW = 112;
+  const gap = 24;
+  const width = n * boxW + (n - 1) * gap + 24;
+  const boxY = 58;
+  const boxH = 64;
+  return (
+    <svg viewBox={`0 0 ${width} 170`} aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id={`arrow-${code}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0L10 5L0 10z" fill="currentColor" />
+        </marker>
+      </defs>
+      {steps.map((step, i) => {
+        const x = 12 + i * (boxW + gap);
+        const lines = wrapLabel(step);
+        const last = i === n - 1;
+        return (
+          <g key={step}>
+            <circle cx={x + boxW / 2} cy={boxY - 22} r="11" fill="none" stroke="currentColor" />
+            <text x={x + boxW / 2} y={boxY - 18} textAnchor="middle" fontSize="11" fill="currentColor">{i + 1}</text>
+            <path d={`M${x + boxW / 2} ${boxY - 11}V${boxY}`} stroke="currentColor" opacity=".6" />
+            <rect
+              x={x}
+              y={boxY}
+              width={boxW}
+              height={boxH}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={last ? 1.8 : 1}
+            />
+            {lines.map((line, j) => (
+              <text
+                key={line}
+                x={x + boxW / 2}
+                y={boxY + boxH / 2 + (j - (lines.length - 1) / 2) * 18 + 5}
+                textAnchor="middle"
+                fontSize="15"
+                fontWeight={last ? 600 : 500}
+                fill="currentColor"
+              >
+                {line}
+              </text>
+            ))}
+            {!last && (
+              <path
+                d={`M${x + boxW + 4} ${boxY + boxH / 2}H${x + boxW + gap - 4}`}
+                stroke="currentColor"
+                markerEnd={`url(#arrow-${code})`}
+              />
+            )}
+          </g>
+        );
+      })}
+      <path d={`M12 ${boxY + boxH + 24}H${width - 12}`} stroke="currentColor" strokeDasharray="6 4" opacity=".4" />
+      <text x="12" y={boxY + boxH + 42} fontSize="11" fill="currentColor" opacity=".8">Process diagram</text>
+      <text x={width - 12} y={boxY + boxH + 42} textAnchor="end" fontSize="11" fill="currentColor" opacity=".8">{code}</text>
+    </svg>
+  );
+}
+
 /* Shown where a project has no real screenshot yet. */
-export function DrawingPlaceholder({ code, title }: { code: string; title: string }) {
+export function DrawingPlaceholder({ code, title, flow }: { code: string; title: string; flow?: string[] }) {
+  if (flow?.length) {
+    return (
+      <div className="placeholder placeholder-flow" role="img" aria-label={`${title}, process: ${flow.join(", then ")}`}>
+        <FlowDiagram steps={flow} code={code} />
+      </div>
+    );
+  }
   return (
     <div className="placeholder" role="img" aria-label={`${title}, no screenshot available`}>
       <svg viewBox="0 0 320 200" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
@@ -71,7 +159,7 @@ export function WorkCard({ p, no }: { p: PortfolioProject; no: number }) {
         {img ? (
           <img src={img.src} alt="" width={img.width} height={img.height} loading="lazy" />
         ) : (
-          <DrawingPlaceholder code={code} title={p.title} />
+          <DrawingPlaceholder code={code} title={p.title} flow={p.flow} />
         )}
       </div>
       <div className="detail-caption">

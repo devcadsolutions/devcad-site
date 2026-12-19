@@ -61,6 +61,12 @@ export const siteConfig = {
       tools: ["AutoLISP", "C#", ".NET", "WPF"]
     },
     {
+      title: "Websites & Web Apps",
+      description: "Business websites, online storefronts and browser apps, designed and built from first sketch to launch.",
+      timeline: "2-6 Weeks",
+      tools: ["React", "Next.js", "JavaScript", "Tailwind CSS"]
+    },
+    {
       title: "Technical Documentation & Training",
       description: "User guides, onboarding decks, workflow documentation, and support materials for internal tool rollout.",
       timeline: "1-3 Weeks",
