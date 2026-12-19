@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import SplitText from "@/components/motion/SplitText";
+import SheetDraw from "@/components/motion/SheetDraw";
 import { notFound } from "next/navigation";
 import { getProjectBySlug } from "@/lib/portfolio-projects";
 import { caseStudyHref, categoryOf, orderedProjects, projectImages, sheetCode } from "@/lib/work";
@@ -42,11 +44,12 @@ export default async function CaseStudyPage({ params }: Props) {
     <>
       <section className="wrap" style={{ paddingTop: 8 }} aria-labelledby="page-title">
         <div className="sheet sheet-sm">
+          <SheetDraw />
           <div className="page-head">
             <nav className="crumbs lettering" aria-label="Breadcrumb">
               <Link href="/work/">Work</Link> / {cat && <Link href={`/work/${cat.slug}/`}>{cat.label}</Link>}
             </nav>
-            <h1 id="page-title" className="h1">{p.title}</h1>
+            <h1 id="page-title" className="h1"><SplitText text={p.title} /></h1>
             <p className="lede">{p.overview}</p>
             {p.liveUrl && (
               <div className="hero-actions">

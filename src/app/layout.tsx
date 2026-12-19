@@ -3,6 +3,7 @@ import { siteConfig } from '@/config/site';
 import Header from '@/components/site/Header';
 import Footer from '@/components/site/Footer';
 import CommandLine from '@/components/site/CommandLine';
+import Motion from '@/components/motion/Motion';
 import { siteCommands } from '@/lib/commands';
 import { publishedNotes } from '@/content/notes';
 import '@fontsource-variable/archivo/wdth.css';
@@ -63,6 +64,7 @@ export default function RootLayout({
         <main id="main">{children}</main>
         <Footer />
         <CommandLine commands={siteCommands} />
+        <Motion />
       </body>
     </html>
   );

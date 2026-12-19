@@ -1,4 +1,6 @@
 import Link from "next/link";
+import SplitText from "@/components/motion/SplitText";
+import SheetDraw from "@/components/motion/SheetDraw";
 import type { PortfolioProject } from "@/lib/portfolio-projects";
 import { caseStudyHref, categoryOf, coverImage, sheetCode } from "@/lib/work";
 
@@ -19,8 +21,9 @@ export function PageHead({
   return (
     <section className="wrap" style={{ paddingTop: 8, paddingBottom: 24 }} aria-labelledby="page-title">
       <div className="sheet sheet-sm">
+        <SheetDraw />
         <div className="page-head">
-          <h1 id="page-title" className="h1">{title}</h1>
+          <h1 id="page-title" className="h1"><SplitText text={title} /></h1>
           {lede && <p className="lede">{lede}</p>}
           {children}
         </div>
@@ -79,11 +82,13 @@ function FlowDiagram({ steps, code }: { steps: string[]; code: string }) {
         const lines = wrapLabel(step);
         const last = i === n - 1;
         return (
-          <g key={step}>
-            <circle cx={x + boxW / 2} cy={boxY - 22} r="11" fill="none" stroke="currentColor" />
+          <g key={step} className="fd-step" style={{ "--fi": i } as React.CSSProperties}>
+            <circle className="fd-num" cx={x + boxW / 2} cy={boxY - 22} r="11" fill="none" stroke="currentColor" />
             <text x={x + boxW / 2} y={boxY - 18} textAnchor="middle" fontSize="11" fill="currentColor">{i + 1}</text>
             <path d={`M${x + boxW / 2} ${boxY - 11}V${boxY}`} stroke="currentColor" opacity=".6" />
             <rect
+              className="fd-box"
+              pathLength={1}
               x={x}
               y={boxY}
               width={boxW}
@@ -94,6 +99,7 @@ function FlowDiagram({ steps, code }: { steps: string[]; code: string }) {
             />
             {lines.map((line, j) => (
               <text
+                className="fd-text"
                 key={line}
                 x={x + boxW / 2}
                 y={boxY + boxH / 2 + (j - (lines.length - 1) / 2) * 18 + 5}
@@ -107,6 +113,7 @@ function FlowDiagram({ steps, code }: { steps: string[]; code: string }) {
             ))}
             {!last && (
               <path
+                className="fd-arrow"
                 d={`M${x + boxW + 4} ${boxY + boxH / 2}H${x + boxW + gap - 4}`}
                 stroke="currentColor"
                 markerEnd={`url(#arrow-${code})`}

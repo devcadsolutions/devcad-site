@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import RevisionCloud from "@/components/site/RevisionCloud";
 import MovingAvatar from "@/components/site/MovingAvatar";
 import TopoDemo from "@/components/site/TopoDemo";
+import SplitText from "@/components/motion/SplitText";
+import SheetDraw from "@/components/motion/SheetDraw";
+import Crosshair from "@/components/motion/Crosshair";
 import { siteConfig } from "@/config/site";
 import { steps } from "@/content/process";
 import { imageSize } from "@/lib/work";
@@ -139,7 +142,9 @@ export default function Home() {
       />
       {/* Hero, drawn as sheet A-001 */}
       <section aria-labelledby="hero-title" className="wrap" style={{ paddingTop: 8, paddingBottom: 40 }}>
-        <div className="sheet">
+        <div className="sheet sheet-hero">
+          <SheetDraw />
+          <Crosshair />
           <div className="sheet-refs" aria-hidden="true">
             {cols.map((c, i) => (
               <span key={`t${c}`} className="top" style={{ left: `${((i + 0.5) / cols.length) * 100}%` }}>{c}</span>
@@ -157,7 +162,7 @@ export default function Home() {
 
           <div className="hero-grid">
             <h1 id="hero-title" className="display hero-title">
-              Revit and AutoCAD tools for the work your team repeats.
+              <SplitText text="Revit and AutoCAD tools for the work your team repeats." />
             </h1>
             <div className="hero-copy">
               <p className="lede">
@@ -217,6 +222,19 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Moving tape of the tools I work in */}
+      <div className="tape" aria-hidden="true">
+        <div className="tape-track">
+          {[0, 1].map((k) => (
+            <div className="tape-set" key={k}>
+              {["Revit API", "AutoCAD .NET", "AutoLISP", "Autodesk Platform Services", "C#", "WPF", "ACC / Docs", "Model Derivative", "Excel", "Dynamo"].map((t) => (
+                <span key={t}><i />{t}</span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Schedule of automated tasks */}
       <section className="section" aria-labelledby="schedule-title">
         <div className="wrap">
@@ -241,7 +259,7 @@ export default function Home() {
               {tasks.map((t) => (
                 <tr key={t.slug}>
                   <td>{t.task}</td>
-                  <td data-label="Before">{t.before}</td>
+                  <td data-label="Before"><span className="strike">{t.before}</span></td>
                   <td data-label="With the tool">{t.now}</td>
                   <td data-label="Tool"><Link className="text-link" href={cs(t.slug)}>{t.tool}</Link></td>
                 </tr>
