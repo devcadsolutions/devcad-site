@@ -10,7 +10,8 @@
 # Repository secrets needed (Settings > Secrets and variables > Actions):
 #   VPS_HOST     - VPS hostname or IP
 #   VPS_USER     - SSH user that can run docker (e.g. root)
-#   VPS_SSH_KEY  - private key for that user (the public key is in its authorized_keys)
+#   VPS_SSH_KEY  - private key for that user (the public key is in its authorized_keys),
+#                  either as-is or as one line of base64 (base64 -w0 keyfile)
 # Optional repository variables:
 #   VPS_PORT        - SSH port (default 22)
 #   SITE_CONTAINER  - container serving devcad.tech (default devcad-main)
@@ -61,12 +62,17 @@ jobs:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
-          # Strip Windows line endings and stray indentation that pasting can add
-          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/deploy_key
+          # The key may be pasted as-is, or as one line of base64 (easier to copy from a browser terminal).
+          if printf '%s' "$VPS_SSH_KEY" | grep -q 'BEGIN'; then
+            # Strip Windows line endings and stray indentation that pasting can add
+            printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/deploy_key
+          else
+            printf '%s' "$VPS_SSH_KEY" | tr -d ' \r\n\t' | base64 -d > ~/.ssh/deploy_key 2>/dev/null || true
+          fi
           chmod 600 ~/.ssh/deploy_key
           if ! ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1; then
-            first=$(head -1 ~/.ssh/deploy_key); last=$(tail -1 ~/.ssh/deploy_key); lines=$(wc -l < ~/.ssh/deploy_key)
-            echo "::error::VPS_SSH_KEY is not a valid private key. First line: '$first', last line: '$last', $lines lines. It should start with -----BEGIN OPENSSH PRIVATE KEY----- and end with -----END OPENSSH PRIVATE KEY-----."
+            lines=$(wc -l < ~/.ssh/deploy_key)
+            echo "::error::VPS_SSH_KEY is not a valid private key ($lines lines after cleanup; a full ed25519 key is 7). It was probably cut off when copied. Paste it again, or paste one line of base64 from: base64 -w0 KEYFILE"
             exit 1
           fi
           ssh-keyscan -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
