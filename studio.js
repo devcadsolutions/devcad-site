@@ -28,9 +28,9 @@
   const mock = $('#mock');
   const split = $('#split');
   const businesses = {
-    cafe: { url: 'sundaycoffee.club', logo: 'sunday coffee club', h: 'Your usual. Or something new.', p: 'Good coffee, a proper breakfast, and a table you can stay at a little longer.', btn: 'See the menu', img: 'assets/sunday-photo.jpg', cards: ['Breakfast', 'Coffee', 'Find us'], demo: 'demos/sunday.html', label: 'caf\u00e9' },
-    shop: { url: 'bloomandbeing.shop', logo: 'bloom & being', h: 'A small ritual. All your own.', p: 'Considered scents and everyday essentials, and a little time to pause.', btn: 'Shop the range', img: 'assets/bloom-photo.jpg', cards: ['Scents', 'Gift sets', 'Our story'], demo: 'demos/bloom.html', label: 'wellness shop' },
-    advisor: { url: 'goodpractice.co', logo: 'good practice.', h: 'A clear head. A practical next step.', p: 'Independent advice for growing businesses, and a plan you can actually use.', btn: 'Book a call', img: 'assets/practice-photo.jpg', cards: ['Services', 'How we work', 'Book a call'], demo: 'demos/practice.html', label: 'advisor' },
+    cafe: { url: 'sundaycoffee.club', logo: 'sunday coffee club', h: 'Your usual. Or something new.', p: 'Good coffee, a proper breakfast, and a table you can stay at a little longer.', btn: 'See the menu', img: 'assets/try/sunday.webp', cards: ['Breakfast', 'Coffee', 'Find us'], demo: 'demos/sunday.html', label: 'caf\u00e9' },
+    shop: { url: 'bloomandbeing.shop', logo: 'bloom & being', h: 'A small ritual. All your own.', p: 'Considered scents and everyday essentials, and a little time to pause.', btn: 'Shop the range', img: 'assets/try/bloom.webp', cards: ['Scents', 'Gift sets', 'Our story'], demo: 'demos/bloom.html', label: 'wellness shop' },
+    advisor: { url: 'goodpractice.co', logo: 'good practice.', h: 'A clear head. A practical next step.', p: 'Independent advice for growing businesses, and a plan you can actually use.', btn: 'Book a call', img: 'assets/try/practice.webp', cards: ['Services', 'How we work', 'Book a call'], demo: 'demos/practice.html', label: 'advisor' },
   };
   const setSplit = (v) => { mock.style.setProperty('--split', v + '%'); split.value = v; };
   split.addEventListener('input', () => setSplit(+split.value));
@@ -102,6 +102,23 @@
     rv.forEach((el) => io.observe(el));
   } else {
     rv.forEach((el) => el.classList.add('is-in'));
+  }
+
+  // Brief form: build a WhatsApp draft from the answers. Nothing is stored or sent from this page.
+  const brief = $('#brief');
+  if (brief) {
+    brief.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = (id) => $('#' + id).value.trim();
+      const lines = ['Hi Justine! I\'d like to talk about a project.'];
+      if (v('b-name')) lines.push('Name: ' + v('b-name'));
+      if (v('b-biz')) lines.push('Business: ' + v('b-biz'));
+      lines.push('I need: ' + v('b-need'));
+      if (v('b-msg')) lines.push('What it should do: ' + v('b-msg'));
+      const url = 'https://wa.me/639760200915?text=' + encodeURIComponent(lines.join('\n'));
+      const w = window.open(url, '_blank');
+      if (w) w.opener = null; else location.href = url;
+    });
   }
 
   const y = $('#year');
