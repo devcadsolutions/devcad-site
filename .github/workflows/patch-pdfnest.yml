@@ -1,0 +1,94 @@
+# One-off: removes the "What Our Users Say" reviews and the "Used by companies" logo strip
+# from the PDFNest homepage (pdf.devcad.tech). Both came from the upstream BentoPDF project
+# and describe BentoPDF's users, not PDFNest's.
+#
+# It looks for the PDFNest homepage file on the VPS host first, then inside running containers.
+# Every changed file is backed up next to itself as index.html.bak-<time>. Logs show counts only.
+
+name: Patch PDFNest homepage
+
+on:
+  push:
+    branches:
+      - pdfnest-patch
+
+concurrency:
+  group: patch-pdfnest
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    env:
+      PORT: ${{ vars.VPS_PORT || '22' }}
+    steps:
+      - name: Set up SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          [ -n "$VPS_HOST" ] && [ -n "$VPS_SSH_KEY" ] || { echo "::error::VPS secrets missing"; exit 1; }
+          mkdir -p ~/.ssh
+          if printf '%s' "$VPS_SSH_KEY" | grep -q 'BEGIN'; then
+            printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/deploy_key
+          else
+            printf '%s' "$VPS_SSH_KEY" | tr -d ' \r\n\t' | base64 -d > ~/.ssh/deploy_key 2>/dev/null || true
+          fi
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Patch the homepage on the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" "bash -s" <<'REMOTE'
+          set -euo pipefail
+          SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo -n"
+          command -v perl >/dev/null || { echo "perl is not installed"; exit 1; }
+          STAMP=$(date -u +%Y%m%d%H%M%S)
+          # Removes the two sections from one file, keeps a backup, prints 1 if it changed
+          cat > /tmp/pdfnest-strip.pl <<'PL'
+          undef $/; my $f = shift; open my $in, '<', $f or die; my $s = <$in>; close $in; my $o = $s;
+          $s =~ s{<section\b[^>]*\bid="testimonials-section"[^>]*>.*?</section>}{}s;
+          $s =~ s{<section\b[^>]*>(?:(?!<section\b).)*?usedBy\.title.*?</section>}{}s;
+          if ($s ne $o) { open my $out, '>', $f or die; print $out $s; close $out; print "1\n"; } else { print "0\n"; }
+          PL
+          sed -i 's/^          //' /tmp/pdfnest-strip.pl
+          changed=0
+          # 1. Files on the host
+          for f in $($SUDO grep -rlZ --include=index.html 'id="testimonials-section"' / --exclude-dir=proc --exclude-dir=sys --exclude-dir=overlay2 --exclude-dir=tmp -s 2>/dev/null | tr '\0' '\n' | grep -v '\.bak-' || true); do
+            $SUDO grep -q 'PDFNest' "$f" || continue
+            $SUDO cp -p "$f" "$f.bak-$STAMP"
+            r=$($SUDO perl /tmp/pdfnest-strip.pl "$f"); changed=$((changed + r))
+          done
+          echo "Host files changed: $changed"
+          # 2. Files inside running containers (only if none were found on the host)
+          if [ "$changed" = 0 ]; then
+            for c in $(docker ps -q 2>/dev/null); do
+              for f in $(docker exec "$c" sh -c "grep -rl 'id=\"testimonials-section\"' /usr/share/nginx/html /app /srv /var/www 2>/dev/null | grep 'index.html\$' | grep -v '\.bak-'" 2>/dev/null || true); do
+                docker exec "$c" grep -q 'PDFNest' "$f" || continue
+                tmp=$(mktemp)
+                docker cp "$c:$f" "$tmp"
+                docker exec "$c" cp -p "$f" "$f.bak-$STAMP"
+                r=$(perl /tmp/pdfnest-strip.pl "$tmp")
+                if [ "$r" = 1 ]; then docker cp "$tmp" "$c:$f"; docker exec "$c" chmod a+r "$f"; changed=$((changed + 1)); fi
+                rm -f "$tmp"
+              done
+            done
+            echo "Container files changed: $changed"
+          fi
+          rm -f /tmp/pdfnest-strip.pl
+          [ "$changed" -gt 0 ] || { echo "Did not find the PDFNest homepage. Nothing changed."; exit 1; }
+          REMOTE
+
+      - name: Check pdf.devcad.tech
+        run: |
+          sleep 3
+          body=$(curl -fsSL --retry 4 --retry-delay 3 -H 'Cache-Control: no-cache' "https://pdf.devcad.tech/?v=$GITHUB_RUN_ID")
+          if grep -q 'testimonials-section' <<<"$body"; then echo "::error::Reviews still on the live page (maybe cached, or served from another copy)"; exit 1; fi
+          grep -q 'PDFNest' <<<"$body" || { echo "::error::Page no longer looks like PDFNest"; exit 1; }
+          echo "Reviews and logo strip are gone from the live page."
