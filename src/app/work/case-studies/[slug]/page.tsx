@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta, JsonLd, breadcrumbs, absUrl, person } from "@/lib/seo";
 import Link from "next/link";
+import { publishedNotes } from "@/content/notes";
 import SplitText from "@/components/motion/SplitText";
 import SheetDraw from "@/components/motion/SheetDraw";
 import { notFound } from "next/navigation";
@@ -203,6 +204,16 @@ export default async function CaseStudyPage({ params }: Props) {
               {p.technologies.map((t) => <li key={t}>{t}</li>)}
             </ul>
             {p.employerNote && <p className="employer-note small">{p.employerNote}</p>}
+            {publishedNotes.some((n) => n.related?.includes(p.slug)) && (
+              <>
+                <h2 className="h3" style={{ marginTop: 28 }}>Written up in Notes</h2>
+                <ul className="cs-notes">
+                  {publishedNotes.filter((n) => n.related?.includes(p.slug)).map((n) => (
+                    <li key={n.slug}><Link className="text-link" href={`/notes/${n.slug}/`}>{n.title}</Link></li>
+                  ))}
+                </ul>
+              </>
+            )}
           </aside>
         </div>
       </section>

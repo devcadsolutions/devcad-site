@@ -26,7 +26,7 @@ export function pageMeta({
   return {
     title: { absolute: fullTitle },
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: path, types: { "application/rss+xml": [{ url: "/notes/feed.xml", title: "DevCAD Solutions Notes" }] } },
     openGraph: {
       type,
       url: absUrl(path),

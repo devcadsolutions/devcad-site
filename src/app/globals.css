@@ -951,6 +951,7 @@ body { padding-bottom: 38px; }
   border: 1px solid var(--model-line); border-radius: 2px; font: 13.5px/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace; tab-size: 4;
 }
 .code:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.cs-notes { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; }
 .note-related { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule-strong); }
 .draft-flag { margin: 0; padding: 8px 12px; border: 1.5px dashed var(--redline); color: var(--redline); font-weight: 600; }
 .note-body ul, .cs-list { list-style: disc; }

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { publishedNotes } from "@/content/notes";
 import { getProjectBySlug } from "@/lib/portfolio-projects";
 import { caseStudyHref } from "@/lib/work";
+import { pageMeta, person, breadcrumbs, JsonLd, absUrl } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -17,9 +18,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const n = publishedNotes.find((x) => x.slug === slug);
   if (!n) return { title: "Notes" };
   return {
-    title: n.title,
-    description: n.summary,
-    alternates: { canonical: `/notes/${n.slug}/` },
+    ...pageMeta({ title: n.title, description: n.summary, path: `/notes/${n.slug}/`, type: "article" }),
+    keywords: n.tags,
     robots: n.draft ? { index: false, follow: false } : undefined,
   };
 }
@@ -31,9 +31,28 @@ export default async function NotePage({ params }: Props) {
   const n = publishedNotes.find((x) => x.slug === slug);
   if (!n) notFound();
   const related = (n.related ?? []).map(getProjectBySlug).filter(Boolean);
+  const more = publishedNotes.filter((x) => x.slug !== n.slug).slice(0, 3);
+  const url = absUrl(`/notes/${n.slug}/`);
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: n.title,
+    description: n.summary,
+    datePublished: n.date,
+    dateModified: n.date,
+    keywords: n.tags.join(", "),
+    url,
+    mainEntityOfPage: url,
+    image: absUrl("/og.jpg"),
+    inLanguage: "en",
+    author: person,
+    publisher: { "@type": "Organization", name: "DevCAD Solutions", url: absUrl("/") },
+  };
 
   return (
     <article className="wrap note" aria-labelledby="note-title">
+      <JsonLd data={ld} />
+      <JsonLd data={breadcrumbs([{ name: "Home", path: "/" }, { name: "Notes", path: "/notes/" }, { name: n.title, path: `/notes/${n.slug}/` }])} />
       <nav className="crumbs lettering" aria-label="Breadcrumb"><Link href="/notes/">Notes</Link></nav>
       {n.draft && <p className="draft-flag">Draft for review. Not visible on the live site.</p>}
       <h1 id="note-title" className="h1">{n.title}</h1>
@@ -59,6 +78,15 @@ export default async function NotePage({ params }: Props) {
           {related.map((p) => (
             <p key={p!.slug}><Link className="text-link" href={caseStudyHref(p!.slug)}>{p!.title}</Link></p>
           ))}
+        </aside>
+      )}
+      {more.length > 0 && (
+        <aside className="note-related" aria-labelledby="more-notes">
+          <h2 id="more-notes" className="h3">More notes</h2>
+          {more.map((m) => (
+            <p key={m.slug}><Link className="text-link" href={`/notes/${m.slug}/`}>{m.title}</Link></p>
+          ))}
+          <p className="small"><Link className="text-link" href="/contact/">Have a workflow like this? Send me a brief.</Link></p>
         </aside>
       )}
     </article>

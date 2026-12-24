@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { publishedNotes } from "@/content/notes";
 import { pageMeta, JsonLd, person } from "@/lib/seo";
 import type { Metadata } from "next";
 import RevisionCloud from "@/components/site/RevisionCloud";
@@ -383,6 +384,30 @@ export default function Home() {
           </ol>
         </div>
       </section>
+
+      {/* Latest notes */}
+      {publishedNotes.length > 0 && (
+        <section className="section" aria-labelledby="notes-title">
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="notes-title" className="h2">Notes from the work</h2>
+              <p className="lede">How I approach Revit, AutoCAD and APS problems, with code.</p>
+            </div>
+            <ol className="note-list">
+              {publishedNotes.slice(0, 3).map((n) => (
+                <li key={n.slug}>
+                  <span className="lettering">{n.tags.slice(0, 2).join(", ")}</span>
+                  <div>
+                    <h3 className="h3"><Link href={`/notes/${n.slug}/`}>{n.title}</Link></h3>
+                    <p>{n.summary}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p style={{ marginTop: 20 }}><Link className="text-link" href="/notes/">All notes</Link></p>
+          </div>
+        </section>
+      )}
 
       {/* About */}
       <section className="section" aria-labelledby="about-title">
