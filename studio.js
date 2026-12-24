@@ -123,6 +123,23 @@
     });
   }
 
+  // Phones: keep a WhatsApp button in reach once the visitor scrolls past the first screen,
+  // and hide it while the contact section is on screen
+  const wa = $('.top .pill[href*="wa.me"]');
+  if (wa && 'IntersectionObserver' in window) {
+    const reach = document.createElement('a');
+    reach.className = 'reach'; reach.href = wa.href; reach.target = '_blank'; reach.rel = 'noopener';
+    reach.textContent = 'Message me on WhatsApp';
+    reach.setAttribute('aria-hidden', 'true'); reach.tabIndex = -1;
+    document.body.appendChild(reach); document.body.classList.add('has-reach');
+    let past = false, atContact = false;
+    const sync = () => reach.classList.toggle('on', past && !atContact);
+    const first = $('.hero, .case-head');
+    const end = $('#contact, .contact');
+    if (first) new IntersectionObserver(([e]) => { past = !e.isIntersecting && e.boundingClientRect.top < 0; sync(); }).observe(first);
+    if (end) new IntersectionObserver(([e]) => { atContact = e.isIntersecting; sync(); }).observe(end);
+  }
+
   const y = $('#year');
   if (y) y.textContent = String(new Date().getFullYear());
 })();

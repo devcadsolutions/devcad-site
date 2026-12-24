@@ -18,7 +18,8 @@
   --on-forest: #efe9dc;
   --on-forest-muted: #b9c4b9;
   --accent: #e6603a;
-  --accent-ink: #b8401d;
+  --accent-ink: #a8391a;
+  --accent-on-forest: #f28a68;
   --butter: #f1d27a;
   --shadow: 32, 24, 12;
 
@@ -301,16 +302,16 @@ html.motion .jobs li.is-in .was span { background-size: 100% 1.5px; }
 .services { background: var(--forest); color: var(--on-forest); }
 .services .h2 em { color: var(--butter); }
 .services .sub { color: var(--on-forest-muted); }
-.services .kicker { color: var(--accent); }
+.services .kicker { color: var(--accent-on-forest); }
 .svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid rgba(239, 233, 220, .25); }
 .svc { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 34px 32px 36px 0; }
 .svc + .svc { padding-left: 32px; border-left: 1px solid rgba(239, 233, 220, .25); }
-.svc-no { font-family: var(--serif); font-style: italic; font-size: 1.1rem; color: var(--accent); }
+.svc-no { font-family: var(--serif); font-style: italic; font-size: 1.1rem; color: var(--accent-on-forest); }
 .svc h3 { margin: 0; font-size: clamp(1.8rem, 1.4rem + 1.2vw, 2.5rem); line-height: 1; }
 .svc p { margin: 0; color: var(--on-forest-muted); }
 .svc ul { list-style: none; margin: 6px 0 10px; padding: 0; }
 .svc li { padding: 9px 0; border-bottom: 1px solid rgba(239, 233, 220, .14); }
-.svc li::before { content: "+"; color: var(--accent); font-weight: 700; margin-right: 10px; }
+.svc li::before { content: "+"; color: var(--accent-on-forest); font-weight: 700; margin-right: 10px; }
 .svc .link-arrow { margin-top: auto; text-decoration-color: rgba(239, 233, 220, .4); }
 .svc-note { margin: 36px 0 0; color: var(--on-forest-muted); max-width: 70ch; }
 @media (max-width: 900px) { .svc-grid { grid-template-columns: 1fr; } .svc, .svc + .svc { padding: 30px 0; border-left: 0; border-top: 1px solid rgba(239, 233, 220, .25); } .svc:first-child { border-top: 0; } }
@@ -345,7 +346,7 @@ html.motion .jobs li.is-in .was span { background-size: 100% 1.5px; }
 
 /* contact */
 .contact { background: var(--forest); color: var(--on-forest); padding-block: clamp(80px, 11vw, 150px); position: relative; overflow: hidden; }
-.contact .kicker { color: var(--accent); }
+.contact .kicker { color: var(--accent-on-forest); }
 .contact .sub, .contact .fine { color: var(--on-forest-muted); }
 .contact-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(36px, 6vw, 96px); align-items: center; }
 .contact-grid > div:first-child { display: flex; flex-direction: column; gap: 22px; align-items: flex-start; }
@@ -376,7 +377,7 @@ html.motion .jobs li.is-in .was span { background-size: 100% 1.5px; }
 .foot { background: #10291f; color: var(--on-forest-muted); font-size: .92rem; }
 .foot-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; padding-block: 30px; }
 .foot .brand { color: var(--on-forest); font-size: 1.15rem; }
-.foot .brand em { color: var(--accent); }
+.foot .brand em { color: var(--accent-on-forest); }
 .foot p { margin: 0; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .foot a { text-decoration: none; color: var(--on-forest); }
@@ -427,6 +428,21 @@ html.motion .jobs li.is-in .was span { background-size: 100% 1.5px; }
 .contact-slim .h2 { color: var(--on-forest); }
 .contact-slim .h2 em { color: var(--butter); }
 .nav a[aria-current="page"] { color: var(--ink); }
+
+/* phone: WhatsApp button that stays in reach */
+.reach { display: none; }
+@media (max-width: 760px) {
+  .reach {
+    display: flex; position: fixed; z-index: 45; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+    justify-content: center; align-items: center; gap: 10px; min-height: 52px; border-radius: 999px;
+    background: var(--accent); color: #1d1206; font-weight: 650; text-decoration: none;
+    box-shadow: 0 14px 30px -12px rgba(var(--shadow), .55);
+    transform: translateY(140%); transition: transform .35s var(--ease);
+  }
+  .reach.on { transform: none; }
+  body.has-reach .foot { padding-bottom: 84px; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .reach { transition: none; } }
 
 /* motion: start states only apply under html.motion, set when reduced motion is off */
 html.motion [data-rv] { transition: opacity .9s var(--ease), transform 1s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
