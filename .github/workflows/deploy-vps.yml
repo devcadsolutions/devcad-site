@@ -75,11 +75,13 @@ jobs:
             echo "::error::VPS_SSH_KEY is not a valid private key ($lines lines after cleanup; a full ed25519 key is 7). It was probably cut off when copied. Paste it again, or paste one line of base64 from: base64 -w0 KEYFILE"
             exit 1
           fi
-          # The VPS sometimes doesn't answer the first scan; retry before giving up.
-          for i in 1 2 3 4 5; do
-            if ssh-keyscan -T 10 -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then break; fi
-            [ "$i" = 5 ] && { echo "::error::Could not reach the VPS on SSH port $PORT"; exit 1; }
-            sleep 6
+          # The VPS often ignores SSH for a minute or two at a time; back off and keep trying
+          # (about 8 minutes in all) before giving up.
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if ssh-keyscan -T 15 -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then break; fi
+            [ "$i" = 10 ] && { echo "::error::Could not reach the VPS on SSH port $PORT"; exit 1; }
+            echo "SSH not answering yet (try $i), waiting $((i * 10))s"
+            sleep $((i * 10))
           done
 
       - name: Stage, swap and restart on the VPS
