@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { pageMeta, JsonLd, person } from "@/lib/seo";
+import { faq } from "@/content/faq";
 import Link from "next/link";
 import { PageHead } from "@/components/site/parts";
 import { siteConfig } from "@/config/site";
@@ -107,6 +108,30 @@ export default function ServicesPage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="faq-title">
+        <div className="wrap">
+          <JsonLd
+            data={{
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+            }}
+          />
+          <div className="section-head">
+            <h2 id="faq-title" className="h2">Common questions</h2>
+            <p className="lede">Straight answers to what firms usually ask before starting.</p>
+          </div>
+          <div className="faq">
+            {faq.map((f) => (
+              <details key={f.q}>
+                <summary><h3 className="h3">{f.q}</h3></summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 

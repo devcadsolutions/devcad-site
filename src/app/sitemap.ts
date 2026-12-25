@@ -19,5 +19,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...publishedNotes.filter((n) => !n.draft).flatMap((n, i) => (i === 0 ? ["/notes/", `/notes/${n.slug}/`] : [`/notes/${n.slug}/`])),
   ];
   const priority = (p: string) => (p === "/" ? 1 : ["/services/", "/work/", "/about/", "/contact/"].includes(p) ? 0.8 : 0.6);
-  return paths.map((p) => ({ url: `${base}${p}`, lastModified: new Date(), changeFrequency: "monthly" as const, priority: priority(p) }));
+  const noteDate = new Map(publishedNotes.map((n) => [`/notes/${n.slug}/`, new Date(n.date)]));
+  return paths.map((p) => ({ url: `${base}${p}`, lastModified: noteDate.get(p) ?? new Date(), changeFrequency: "monthly" as const, priority: priority(p) }));
 }

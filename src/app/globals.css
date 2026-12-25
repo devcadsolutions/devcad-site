@@ -956,3 +956,15 @@ body { padding-bottom: 38px; }
 .draft-flag { margin: 0; padding: 8px 12px; border: 1.5px dashed var(--redline); color: var(--redline); font-weight: 600; }
 .note-body ul, .cs-list { list-style: disc; }
 .note-body ul li::marker, .cs-list li::marker { color: var(--graphite); }
+
+/* ---------- FAQ ---------- */
+.faq { border-top: 1px solid var(--rule-strong); max-width: 900px; }
+.faq details { border-bottom: 1px solid var(--rule-strong); }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary h3 { margin: 0; }
+.faq summary::after { content: "+"; font-size: 1.5rem; line-height: 1; flex: none; transition: transform .2s ease; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.faq details p { margin: 0 0 20px; max-width: 70ch; }
+@media (prefers-reduced-motion: reduce) { .faq summary::after { transition: none; } }
