@@ -1,0 +1,62 @@
+# DevCAD Solutions
+
+> DevCAD Solutions is the practice of Justine Bautista, a civil engineer and Senior Developer in Metro Manila, Philippines. Justine builds Revit API add-ins, AutoCAD .NET and AutoLISP automation, and Autodesk Platform Services (APS) cloud workflows for engineering and design teams, working remotely with firms in the UAE, Australia, Japan and elsewhere.
+
+- Current role: Senior Developer at Cracknell (UAE-based), building internal BIM automation.
+- Background: design engineering (incinerator plant modelling for Kawasaki projects), then CAD and BIM software for Australian engineering firms.
+- Contact: https://devcad.tech/contact/ or devcadsolutions@gmail.com. LinkedIn: https://www.linkedin.com/in/engrjvb/
+- Web and app development is offered separately at https://website.devcad.tech
+
+## Services
+
+- Revit API Tool Development: Custom Revit add-ins for model checking, alignment, sheet workflows, schedules, exports, and automation. Typical first version: 2 to 6 weeks. Tools: Revit API, C#, .NET, WPF.
+- AutoCAD Automation: AutoCAD .NET, AutoLISP, tool palettes, batch processing, standards checking, drawing cleanup, and productivity tools. Typical first version: 1 to 5 weeks. Tools: AutoCAD .NET, AutoLISP, C#, Tool Palettes.
+- APS / Autodesk Cloud Automation: Autodesk Platform Services workflows for model derivative, ACC/Docs integration, PDF/DWG extraction, cloud processing, and data pipelines. Typical first version: 3 to 8 weeks. Tools: APS, ACC/Docs, Forge APIs, Node.js.
+- BIM/CAD Workflow Automation: Tools that connect models, drawings, spreadsheets, and project data into cleaner workflows. Typical first version: 2 to 6 weeks. Tools: Excel, Google Sheets, Revit, AutoCAD.
+- Legacy Tool Modernization: Converting older AutoLISP scripts into maintainable C#/.NET applications. Typical first version: 2 to 5 weeks. Tools: AutoLISP, C#, .NET, WPF.
+- Technical Documentation & Training: User guides, onboarding decks, workflow documentation, and support materials for internal tool rollout. Typical first version: 1 to 3 weeks. Tools: Documentation, Training Decks, SOPs, Rollout Guides.
+
+## Main pages
+
+- [Services](https://devcad.tech/services/): what can be built, timelines, process and common questions
+- [Work](https://devcad.tech/work/): case studies grouped by Revit, AutoCAD and APS
+- [About](https://devcad.tech/about/): background and career
+- [Notes](https://devcad.tech/notes/): technical write-ups with code
+- [Contact](https://devcad.tech/contact/): send a project brief
+
+## Case studies
+
+- [Revit Link Manager](https://devcad.tech/work/case-studies/revit-link-manager-reference-workflow-tool/): Built and researched workflows for detecting, managing, and reloading Revit links, including cloud-hosted and local reference scenarios.
+- [Revit Toposolid / Topography Alignment Tool](https://devcad.tech/work/case-studies/revit-toposolid-topography-alignment-tool/): Designed automation logic for aligning Revit toposolids and topography by projecting points from one surface to another, supporting landscape modeling workflows.
+- [Import Family via CAD](https://devcad.tech/work/case-studies/cracknell-import-family-via-cad/): Built a Revit tool that reads CAD geometry and automatically places the corresponding Revit families at the correct positions, eliminating manual placement from CAD references.
+- [Import Topo from CAD](https://devcad.tech/work/case-studies/cracknell-import-topo-from-cad/): Built a Revit tool that reads contour lines or point data from a linked CAD drawing and generates a Revit toposolid from the extracted geometry.
+- [Clean-up Points](https://devcad.tech/work/case-studies/cracknell-cleanup-points/): Built a Revit tool for cleaning up redundant or misplaced topography points, improving surface accuracy and reducing noise in landscape site models.
+- [Cracknell Revit Toolbar](https://devcad.tech/work/case-studies/cracknell-revit-toolbar/): Designed and built the full custom Revit ribbon toolbar for Cracknell, housing all internal BIM automation tools under a single consistent interface.
+- [Detail Legend](https://devcad.tech/work/case-studies/cracknell-detail-legend/): Built a Revit tool to automate the creation and population of detail legends, reducing the manual effort of maintaining consistent annotation across landscape drawing sets.
+- [AutoCAD Tool Palette / CAD Productivity Tools](https://devcad.tech/work/case-studies/autocad-tool-palette-cad-productivity-tools/): Developed AutoCAD automation tools to simplify repetitive drafting tasks, improve CAD standards, and support production teams.
+- [Revit PDF & DWG Export Automation via APS](https://devcad.tech/work/case-studies/revit-pdf-dwg-exporter-via-aps/): Developed an Autodesk Platform Services-based workflow for extracting PDF and DWG outputs from Revit models, including support for large zipped models, linked references, sheet publishing preparation, and export troubleshooting.
+- [APS Viewer / Web-Based Model Viewer](https://devcad.tech/work/case-studies/aps-viewer-web-based-model-viewer/): Developed a web-based APS Viewer application for viewing Revit models, DWGs, and other design files directly in the browser.
+- [Forma Admin / Permission Management Tool](https://devcad.tech/work/case-studies/forma-admin-permission-management-tool/): Developed an admin-focused tool to simplify permission sharing and access assignment without requiring users to manually go through ACC workflows.
+- [Large Revit Model Processing with APS](https://devcad.tech/work/case-studies/large-revit-model-processing-with-aps/): Made uploading and translating very large Revit model packages through APS more reliable on real projects.
+- [Revit Link Packaging Workflow for APS Translation](https://devcad.tech/work/case-studies/revit-link-packaging-workflow-for-aps-translation/): Created a ZIP-based workflow for packaging a main Revit model together with its linked RVTs so APS translation can resolve references correctly.
+- [APS Model Preflight Checklist for Revit Export Workflows](https://devcad.tech/work/case-studies/aps-model-preflight-checklist-for-revit-export-workflows/): Added a model-readiness step before upload so users can verify sheets, filenames, linked files, and other export prerequisites before running APS workflows.
+- [User-Friendly APS Export Workflow Tracker](https://devcad.tech/work/case-studies/user-friendly-aps-export-workflow-tracker/): Designed a visible step-by-step progress tracker so users can follow long-running APS export jobs more easily from start to finish.
+- [Structural Retrofit Estimator](https://devcad.tech/work/case-studies/structural-retrofit-estimator/): Created an Excel-based estimator for structural retrofit quantities, including FRP, concrete jacketing, steel jacketing, rebar cutting lists, material summaries, and cost breakdowns.
+- [The Coffee Pup Ordering Web App](https://devcad.tech/work/case-studies/the-coffee-pup-ordering-web-app/): Designed and built a responsive cafe ordering web app for The Coffee Pup, combining menu browsing, product customization, checkout, account access, announcements, and customer reviews in an app-style layout.
+- [Made4Her Clothing Shop](https://devcad.tech/work/case-studies/made4her-clothing-shop/): Designed and built a responsive clothing shop website for Made4Her, focused on presenting collections, product browsing, customer reviews, and a clean shopping experience across desktop and mobile.
+- [ProjectForge APS-Enabled Model Viewer](https://devcad.tech/work/case-studies/projectforge-aps-enabled-model-viewer/): Designed and built ProjectForge, an APS-enabled web application for viewing Autodesk design files in the browser without requiring users to install local Autodesk software.
+- [ApexDigital Website](https://devcad.tech/work/case-studies/apex-digital-website/): Designed and built a website for ApexDigital, presenting a modern digital services brand with homepage storytelling, feature sections, about content, and pricing-focused conversion areas.
+- [WhatsMyTone Web App](https://devcad.tech/work/case-studies/whats-my-tone-web-app/): Designed and built WhatsMyTone, a web app experience for reviewing writing tone through focused sessions, saved archives, account access, feature education, and settings screens.
+
+## Notes
+
+- [Embedding the Autodesk APS Viewer in a web app, without leaking your keys](https://devcad.tech/notes/embed-aps-viewer-in-a-web-app/): The smallest working setup for showing a Revit or DWG model in the browser: a server route that hands out short-lived viewer tokens, and a page that loads the model by URN.
+- [Building a custom Revit ribbon tab for your firm's add-ins](https://devcad.tech/notes/custom-revit-ribbon-tab-for-addins/): How to give internal Revit tools one home: an external application that creates a tab and panels at startup, a manifest file, and a few habits that keep the toolbar tidy as tools are added.
+- [Adding users to Autodesk Construction Cloud (Forma) projects with the Admin API](https://devcad.tech/notes/automate-acc-forma-project-user-access/): Why project access is worth automating, and how the Admin API assigns users and product access across many projects in a few calls instead of an afternoon in project settings.
+- [Batch PDF and DWG exports from Revit models with Autodesk Platform Services](https://devcad.tech/notes/revit-pdf-dwg-exports-with-aps/): How a cloud export workflow is put together: package the model and its links, upload in chunks, run a Model Derivative job, then collect the drawings. No local Revit machine needed.
+- [Moving an old AutoLISP routine to C# and the AutoCAD .NET API](https://devcad.tech/notes/autolisp-to-csharp-autocad-net/): A side-by-side example of porting a small LISP command to a C# plugin, and the checklist I use to decide when a routine is worth moving at all.
+- [Turning contour lines in a linked DWG into a Revit toposolid](https://devcad.tech/notes/contour-lines-to-revit-toposolid/): The general approach behind Import Topo from CAD: read the contours from the linked drawing, collect clean points with real elevations, and create the toposolid in one transaction.
+
+## Optional
+
+- [Full text for AI assistants](https://devcad.tech/llms-full.txt): every case study, note and FAQ answer in one file

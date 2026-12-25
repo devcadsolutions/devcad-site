@@ -1,0 +1,615 @@
+# DevCAD Solutions
+
+> DevCAD Solutions is the practice of Justine Bautista, a civil engineer and Senior Developer in Metro Manila, Philippines. Justine builds Revit API add-ins, AutoCAD .NET and AutoLISP automation, and Autodesk Platform Services (APS) cloud workflows for engineering and design teams, working remotely with firms in the UAE, Australia, Japan and elsewhere.
+
+- Current role: Senior Developer at Cracknell (UAE-based), building internal BIM automation.
+- Background: design engineering (incinerator plant modelling for Kawasaki projects), then CAD and BIM software for Australian engineering firms.
+- Contact: https://devcad.tech/contact/ or devcadsolutions@gmail.com. LinkedIn: https://www.linkedin.com/in/engrjvb/
+- Web and app development is offered separately at https://website.devcad.tech
+
+## Services
+
+- Revit API Tool Development: Custom Revit add-ins for model checking, alignment, sheet workflows, schedules, exports, and automation. Typical first version: 2 to 6 weeks. Tools: Revit API, C#, .NET, WPF.
+- AutoCAD Automation: AutoCAD .NET, AutoLISP, tool palettes, batch processing, standards checking, drawing cleanup, and productivity tools. Typical first version: 1 to 5 weeks. Tools: AutoCAD .NET, AutoLISP, C#, Tool Palettes.
+- APS / Autodesk Cloud Automation: Autodesk Platform Services workflows for model derivative, ACC/Docs integration, PDF/DWG extraction, cloud processing, and data pipelines. Typical first version: 3 to 8 weeks. Tools: APS, ACC/Docs, Forge APIs, Node.js.
+- BIM/CAD Workflow Automation: Tools that connect models, drawings, spreadsheets, and project data into cleaner workflows. Typical first version: 2 to 6 weeks. Tools: Excel, Google Sheets, Revit, AutoCAD.
+- Legacy Tool Modernization: Converting older AutoLISP scripts into maintainable C#/.NET applications. Typical first version: 2 to 5 weeks. Tools: AutoLISP, C#, .NET, WPF.
+- Technical Documentation & Training: User guides, onboarding decks, workflow documentation, and support materials for internal tool rollout. Typical first version: 1 to 3 weeks. Tools: Documentation, Training Decks, SOPs, Rollout Guides.
+
+# Frequently asked questions
+
+### What does a Revit API developer do?
+
+A Revit API developer writes add-ins in C# that run inside Autodesk Revit and automate work people would otherwise do by hand: checking models, placing and aligning elements, building sheets and schedules, importing CAD data and exporting drawings. The tools appear as buttons on a Revit ribbon tab, so the team uses them like any other Revit command.
+
+### What kinds of Revit and AutoCAD tasks can be automated?
+
+Anything repetitive and rule-based. Typical examples are turning survey contours from a DWG into a Revit toposolid, cleaning up survey points, loading families from CAD, building detail legends, batch exporting PDFs and DWGs, standards checks, drawing cleanup, and tool palettes for common AutoCAD commands.
+
+### How long does a custom Revit add-in take to build?
+
+A first working version of a focused Revit tool usually takes 2 to 6 weeks. AutoCAD automation is often 1 to 5 weeks, and Autodesk Platform Services (APS) cloud workflows 3 to 8 weeks. You get working builds early, so the tool is tested on real projects before it is finished.
+
+### What is Autodesk Platform Services (APS) used for?
+
+APS, formerly Autodesk Forge, is Autodesk's set of cloud APIs. It is used to show Revit and DWG models in a web browser, extract sheets, PDFs and data from models without opening Revit, process large models in the cloud, and automate Autodesk Construction Cloud (Forma) tasks such as project setup and user access.
+
+### Can you convert old AutoLISP routines to C#?
+
+Yes. Routines the office depends on are rewritten as AutoCAD .NET plugins in C#, which gives proper error handling, undo-safe transactions, real dialogs and a clean installer. Small one-off LISP helpers can stay as they are; the aim is to move the routines that matter, not rewrite everything.
+
+### Do you work with firms outside the Philippines?
+
+Yes. All work is remote. DevCAD Solutions is run by Justine Bautista, a civil engineer and Senior Developer based in Metro Manila, who has built tools for engineering and design teams in the UAE, Australia and Japan.
+
+### How do we start a project?
+
+Send a short brief through the contact page: the task, the software and versions you use, and where it slows your team down. You get a reply with questions or a suggested approach, and part of that is working out whether the job needs a script, an add-in or just a better process.
+
+# Case studies
+
+## Revit Link Manager
+URL: https://devcad.tech/work/case-studies/revit-link-manager-reference-workflow-tool/
+Category: BIM Tools | Built at Cracknell
+Overview: Built and researched workflows for detecting, managing, and reloading Revit links, including cloud-hosted and local reference scenarios.
+Problem: Revit links were hard to inspect and troubleshoot across local and cloud-hosted setups.
+Solution: Created a WPF-based workflow for reading, reviewing, and managing model references.
+Result: Reduced link confusion and improved reference troubleshooting for project teams.
+Key features: Reads Revit linked model paths; Displays links in a user-friendly WPF interface; Supports batch reload concepts; Helps troubleshoot missing or unresolved references; Assists with ACC vs local Desktop Connector workflows
+Technology: C#, Revit API, WPF, Autodesk Docs, Desktop Connector workflows
+
+## Revit Toposolid / Topography Alignment Tool
+URL: https://devcad.tech/work/case-studies/revit-toposolid-topography-alignment-tool/
+Category: BIM Tools | Built at Cracknell
+Overview: Designed automation logic for aligning Revit toposolids and topography by projecting points from one surface to another, supporting landscape modeling workflows.
+Problem: Topography alignment in Revit was too manual for repeated landscape workflows.
+Solution: Designed projection logic to align one Revit surface against another.
+Result: Reduced manual terrain adjustment and improved repeatability for site modeling tasks.
+Key features: Point projection logic; Surface-to-surface alignment concept; Revit 2024/2026 compatibility considerations; Landscape modeling workflow support
+Technology: C#, Revit API, Geometry API, WPF
+
+## Import Family via CAD
+URL: https://devcad.tech/work/case-studies/cracknell-import-family-via-cad/
+Category: BIM Tools | Built at Cracknell
+Overview: Built a Revit tool that reads CAD geometry and automatically places the corresponding Revit families at the correct positions, eliminating manual placement from CAD references.
+Problem: Placing Revit families manually based on CAD drawings was slow and error-prone, especially on large landscape projects with many repeated elements.
+Solution: Developed a tool that reads CAD geometry or block references and uses their positions to automatically place the matching Revit family instances in the model.
+Result: Less time placing families by hand, and positions that match the CAD source drawing.
+Key features: Reads CAD geometry for placement positions; Automatically places Revit family instances; Handles repeated elements across large drawings; Reduces manual placement steps; Improves positional accuracy from CAD source
+Technology: C#, Revit API, CAD Import, WPF
+
+## Import Topo from CAD
+URL: https://devcad.tech/work/case-studies/cracknell-import-topo-from-cad/
+Category: BIM Tools | Built at Cracknell
+Overview: Built a Revit tool that reads contour lines or point data from a linked CAD drawing and generates a Revit toposolid from the extracted geometry.
+Problem: Recreating site topography from CAD contour drawings in Revit required tedious manual point placement that was slow and inconsistent.
+Solution: Developed a tool that reads CAD contour geometry from a linked DWG and converts it directly into a Revit toposolid with the correct elevation data.
+Result: Less time building topography, and terrain that matches the original CAD survey.
+Key features: Reads CAD contour lines from linked DWG; Extracts elevation data from CAD geometry; Generates Revit toposolid automatically; Maintains accuracy from original survey data; Removes manual point placement steps
+Technology: C#, Revit API, CAD Import, Geometry API, WPF
+
+## Clean-up Points
+URL: https://devcad.tech/work/case-studies/cracknell-cleanup-points/
+Category: BIM Tools | Built at Cracknell
+Overview: Built a Revit tool for cleaning up redundant or misplaced topography points, improving surface accuracy and reducing noise in landscape site models.
+Problem: Imported CAD topography often brought in duplicate, stacked, or off-grid points that made Revit surfaces unreliable.
+Solution: Developed a point cleanup tool that identifies and removes problematic points from toposolid geometry to produce cleaner, more accurate surfaces.
+Result: Cleaner surfaces, less manual point editing, and a faster topography cleanup step in the landscape BIM workflow.
+Key features: Identifies duplicate and stacked points; Removes off-grid or noisy topography points; Improves toposolid surface accuracy; Reduces manual point editing; Integrates into landscape BIM workflow
+Technology: C#, Revit API, Geometry API, WPF
+
+## Cracknell Revit Toolbar
+URL: https://devcad.tech/work/case-studies/cracknell-revit-toolbar/
+Category: BIM Tools | Built at Cracknell
+Overview: Designed and built the full custom Revit ribbon toolbar for Cracknell, housing all internal BIM automation tools under a single consistent interface.
+Problem: As more internal tools were built, the team had no central place to find and launch them. Tools were scattered and hard to get to.
+Solution: Created a custom Revit ribbon tab with organized panels for each tool category, giving the team a clean, branded entry point for all internal automation.
+Result: One place to find every tool, which helped the team adopt them and made adding new tools easier.
+Key features: Custom Revit ribbon tab; Organized panels per tool category; Branded internal tool interface; Single access point for all Cracknell tools; Room for new tools as they are added
+Technology: C#, Revit API, Revit Ribbon API, WPF
+
+## Detail Legend
+URL: https://devcad.tech/work/case-studies/cracknell-detail-legend/
+Category: BIM Tools | Built at Cracknell
+Overview: Built a Revit tool to automate the creation and population of detail legends, reducing the manual effort of maintaining consistent annotation across landscape drawing sets.
+Problem: Creating and keeping detail legends consistent across large drawing sets was time-consuming and prone to manual error.
+Solution: Developed a tool that reads detail components from the model and generates or updates legend views automatically, maintaining consistency with minimal user input.
+Result: Reduced legend setup time, improved annotation consistency across sheets, and removed a repetitive manual step from the Cracknell drawing workflow.
+Key features: Automated legend view generation; Reads detail components from the model; Consistent annotation across drawing sets; Reduces manual legend setup steps; Integrates into Cracknell sheet workflow
+Technology: C#, Revit API, WPF
+
+## AutoCAD Tool Palette / CAD Productivity Tools
+URL: https://devcad.tech/work/case-studies/autocad-tool-palette-cad-productivity-tools/
+Category: CAD Tools
+Overview: Developed AutoCAD automation tools to simplify repetitive drafting tasks, improve CAD standards, and support production teams.
+Problem: Drafting teams were losing time to repetitive steps and inconsistent standards.
+Solution: Built custom commands, palette workflows, and modernization utilities for production drafting.
+Result: More consistent drawings and faster everyday drafting.
+Key features: Custom CAD commands; Tool palette-style workflows; Layer and font style support; Repetitive drafting automation; Standards-focused utilities; Legacy AutoLISP modernization
+Technology: AutoCAD .NET API, C#, AutoLISP, Windows desktop tools
+
+## Revit PDF & DWG Export Automation via APS
+URL: https://devcad.tech/work/case-studies/revit-pdf-dwg-exporter-via-aps/
+Category: APS / Cloud Automation
+Overview: Developed an Autodesk Platform Services-based workflow for extracting PDF and DWG outputs from Revit models, including support for large zipped models, linked references, sheet publishing preparation, and export troubleshooting.
+Problem: Teams needed to extract PDF and DWG outputs from Revit models without relying only on local Revit machines or manual publishing.
+Solution: Built an APS-based workflow that processes Revit models, translates them through Model Derivative, and extracts drawing outputs such as PDFs and DWGs.
+Result: Less manual exporting, exports run in batches, and drawing extraction no longer depends only on local Revit machines.
+Key features: Extracts PDF and DWG outputs from Revit models; Supports zipped model packages and linked model workflows; Includes preflight checklist for model preparation; Handles large model uploads using chunking; Provides workflow progress tracking for users; Improves error reporting and troubleshooting logs
+Technology: C#, WPF, Autodesk Platform Services, ACC / Autodesk Docs, Model Derivative API, Revit workflows
+
+## APS Viewer / Web-Based Model Viewer
+URL: https://devcad.tech/work/case-studies/aps-viewer-web-based-model-viewer/
+Category: APS / Cloud Automation
+Overview: Developed a web-based APS Viewer application for viewing Revit models, DWGs, and other design files directly in the browser.
+Problem: Design and coordination teams needed a faster way to view models and drawings without opening heavy desktop applications or relying on local software installations.
+Solution: Built a web application using Autodesk Platform Services to upload, translate, and display models through the APS Viewer, including support for 2D sheets, 3D models, DWGs, and other design data.
+Result: Design files can be reviewed in a browser, with less reliance on desktop software, by technical and non-technical people alike.
+Key features: Web-based model and drawing viewer; Revit, DWG, and design file viewing; APS Model Derivative integration; 2D sheet and 3D model support; Browser-based access; Reduced need for local Autodesk software
+Technology: Autodesk Platform Services, APS Viewer, Model Derivative API, JavaScript, Web App
+
+## Forma Admin / Permission Management Tool
+URL: https://devcad.tech/work/case-studies/forma-admin-permission-management-tool/
+Category: APS / Cloud Automation
+Overview: Developed an admin-focused tool to simplify permission sharing and access assignment without requiring users to manually go through ACC workflows.
+Problem: Managing access and permissions through ACC can be time-consuming, especially when assigning access to multiple users, projects, or design environments.
+Solution: Created a Forma Admin-style permission management tool that lets authorized users assign, share, and manage access from a simplified interface instead of repeatedly navigating ACC project settings.
+Result: Fewer repetitive admin steps, and access is granted faster than through ACC project settings.
+Key features: Simplified permission assignment interface; Share and access management workflows; Admin-focused task screens; Reduced ACC settings navigation; Faster multi-user access handling; Cleaner permission management flow
+Technology: Autodesk Platform Services, ACC Workflows, Admin UI, JavaScript, Web App
+
+## Large Revit Model Processing with APS
+URL: https://devcad.tech/work/case-studies/large-revit-model-processing-with-aps/
+Category: APS / Cloud Automation
+Overview: Made uploading and translating very large Revit model packages through APS more reliable on real projects.
+Problem: Large Revit models and consumed models were too heavy to upload and process reliably, sometimes reaching extremely large package sizes.
+Solution: Trimmed model preparation, removed unnecessary attachments, and added ZIP packaging and chunked uploads for large files.
+Result: Fewer failed uploads, and large models that APS can actually process.
+Key features: Chunked upload handling for large files; Large model packaging support; Reduced attachment overhead; More reliable translation; Practical workflow for heavy project models; Better handling of oversized model packages
+Technology: Autodesk Platform Services, Chunked Upload, Revit, ZIP Packaging, Model Processing
+
+## Revit Link Packaging Workflow for APS Translation
+URL: https://devcad.tech/work/case-studies/revit-link-packaging-workflow-for-aps-translation/
+Category: APS / Cloud Automation
+Overview: Created a ZIP-based workflow for packaging a main Revit model together with its linked RVTs so APS translation can resolve references correctly.
+Problem: Revit models with multiple linked files were difficult to process because links had to resolve correctly during cloud translation.
+Solution: Created a ZIP-based model packaging workflow where the main RVT and linked RVTs are organized with the correct relative folder structure for APS processing.
+Result: Linked models resolve during translation, so federated Revit projects process more completely.
+Key features: Main and linked RVT packaging; Relative folder structure support; Better linked-model resolution; Federated project processing workflow; APS translation readiness; Reduced broken-reference issues
+Technology: Autodesk Platform Services, Revit, Linked Models, ZIP Packaging, Cloud Translation
+
+## APS Model Preflight Checklist for Revit Export Workflows
+URL: https://devcad.tech/work/case-studies/aps-model-preflight-checklist-for-revit-export-workflows/
+Category: APS / Cloud Automation
+Overview: Added a model-readiness step before upload so users can verify sheets, filenames, linked files, and other export prerequisites before running APS workflows.
+Problem: Users often skipped important model preparation steps such as publishing sheets, checking filenames, removing unsupported characters, or verifying linked files.
+Solution: Added a model preparation checklist before model selection, guiding users through required steps before starting the APS export workflow.
+Result: Reduced failed jobs, improved user confidence, and made the technical APS workflow easier for ordinary users.
+Key features: Pre-upload readiness checklist; Sheet publishing reminders; Filename and character checks; Linked-file verification guidance; Lower failed-job risk; More confident export setup
+Technology: Autodesk Platform Services, Workflow UX, Revit Export Prep, Validation Logic, WPF
+
+## User-Friendly APS Export Workflow Tracker
+URL: https://devcad.tech/work/case-studies/user-friendly-aps-export-workflow-tracker/
+Category: APS / Cloud Automation
+Overview: Designed a visible step-by-step progress tracker so users can follow long-running APS export jobs more easily from start to finish.
+Problem: The APS export workflow involved multiple technical steps that were difficult for ordinary users to follow.
+Solution: Designed a visible workflow progress system showing the process from Step 1 to Step 6, including completed, current, and upcoming stages.
+Result: Made the process more user-friendly, reduced confusion, and improved transparency during long-running exports.
+Key features: Step-by-step workflow visibility; Completed, current, and upcoming states; Long-running job transparency; Cleaner export status communication; Reduced user confusion; More productized APS experience
+Technology: Autodesk Platform Services, Workflow UI, Progress Tracking, JavaScript, User Experience
+
+## Structural Retrofit Estimator
+URL: https://devcad.tech/work/case-studies/structural-retrofit-estimator/
+Category: Desktop Software
+Overview: Created an Excel-based estimator for structural retrofit quantities, including FRP, concrete jacketing, steel jacketing, rebar cutting lists, material summaries, and cost breakdowns.
+Problem: Retrofit takeoffs and cost summaries were too slow to prepare manually.
+Solution: Built a structured Excel estimator for quantities, cutting lists, summaries, and cost breakdowns.
+Result: Faster estimates, cleaner summaries, and a workbook process the team can repeat.
+Key features: FRP quantity calculations; Beam and column retrofit logic; Purchase summary; Cutting lists; Assumptions and structural library; Excel 2019-compatible formula structure
+Technology: Excel, Engineering estimation logic, BOQ automation, Structured workbook design
+
+## The Coffee Pup Ordering Web App
+URL: https://devcad.tech/work/case-studies/the-coffee-pup-ordering-web-app/
+Category: Web Apps & Sites
+Overview: Designed and built a responsive cafe ordering web app for The Coffee Pup, combining menu browsing, product customization, checkout, account access, announcements, and customer reviews in an app-style layout.
+Problem: The cafe concept needed a digital storefront where customers could browse products, customize drinks, and move through checkout from desktop or mobile.
+Solution: Created a responsive React web app with category-based menu browsing, product cards, customization screens, cart and checkout flows, account access, announcements, and community reviews.
+Result: A complete ordering concept, from menu to checkout, that works on desktop and phone.
+Key features: Responsive home screen with hero messaging, calls to action, announcements, and best sellers; Category-based menu browsing for drinks, bottles, toasts, and pastries; Product cards with pricing, bestseller labels, and add-to-order actions; Drink customization flow with quantity and size options; Cart and checkout screens with customer details, delivery method, notes, and payment options; Community area for announcements, schedules, and customer reviews
+Technology: React, Tailwind CSS, lucide-react, Cloudflare Workers, Responsive Web App
+
+## Made4Her Clothing Shop
+URL: https://devcad.tech/work/case-studies/made4her-clothing-shop/
+Category: Web Apps & Sites
+Overview: Designed and built a responsive clothing shop website for Made4Her, focused on presenting collections, product browsing, customer reviews, and a clean shopping experience across desktop and mobile.
+Problem: The clothing shop needed an online presence where customers could quickly understand the brand, explore product categories, and browse available items.
+Solution: Created a responsive storefront layout with a strong home page, category browsing, product list presentation, and review content to support trust and product discovery.
+Result: A retail site concept with clear product categories and a shopping flow that works on phones.
+Key features: Brand-focused home page for the Made4Her clothing shop; Product category browsing for easier discovery; Product list layout for clothing items; Customer review section to support trust signals; Responsive layout for desktop and mobile browsing; Clean retail interface designed for quick scanning
+Technology: React, Tailwind CSS, Responsive Web Design, Product Catalog UI
+
+## ProjectForge APS-Enabled Model Viewer
+URL: https://devcad.tech/work/case-studies/projectforge-aps-enabled-model-viewer/
+Category: Web Apps & Sites
+Overview: Designed and built ProjectForge, an APS-enabled web application for viewing Autodesk design files in the browser without requiring users to install local Autodesk software.
+Problem: Users needed a way to access and review Autodesk project files without installing heavy desktop software or moving through a slow local setup.
+Solution: Built a web application around Autodesk Platform Services workflows, including login, project creation, dashboards, source download access, Revit export flow, and browser-based viewing.
+Result: Made Autodesk project viewing more accessible from the browser, reduced local software dependency, and created a cleaner front end for APS-powered project workflows.
+Key features: APS-enabled browser access for Autodesk design files; Model viewing without installing local Autodesk software; Login and project dashboard screens; Project creation workflow; Download source file workflow; Revit export and project processing screens
+Technology: Autodesk Platform Services, APS Viewer, Model Derivative API, React, Tailwind CSS, Web App
+
+## ApexDigital Website
+URL: https://devcad.tech/work/case-studies/apex-digital-website/
+Category: Web Apps & Sites
+Overview: Designed and built a website for ApexDigital, presenting a modern digital services brand with homepage storytelling, feature sections, about content, and pricing-focused conversion areas.
+Problem: The brand needed a stronger online presence that could explain its value, show feature benefits, and make pricing or service exploration feel straightforward.
+Solution: Created a responsive website structure with multiple homepage sections, feature highlights, about content, and pricing presentation to support trust and conversion.
+Result: A service-site concept that leads visitors from the home page to features and pricing on any screen size.
+Key features: Multi-section homepage for a modern digital brand; Feature sections for communicating service value; About page content for trust and positioning; Pricing section for conversion-focused browsing; Responsive desktop and mobile-friendly layout; Clean visual hierarchy suited to a premium service website
+Technology: React, Tailwind CSS, Responsive Web Design, Landing Page UI
+
+## WhatsMyTone Web App
+URL: https://devcad.tech/work/case-studies/whats-my-tone-web-app/
+Category: Web Apps & Sites
+Overview: Designed and built WhatsMyTone, a web app experience for reviewing writing tone through focused sessions, saved archives, account access, feature education, and settings screens.
+Problem: Users needed a clean interface for understanding tone, starting review sessions, returning to previous work, and managing their account without a cluttered writing-tool experience.
+Solution: Created a responsive web app with landing pages, login, session screens, archived work, feature explanations, about content, and settings views.
+Result: A SaaS-style web app concept covering sign-in, review sessions, saved archives and settings.
+Key features: Landing pages that explain the tone-review product; Login and account-oriented screens; Focused session workflow for reviewing writing tone; Archive screen for saved or previous sessions; Settings screen for user preferences; Responsive app-style layout for product exploration
+Technology: React, Tailwind CSS, Responsive Web App, Dashboard UI, Product UX
+
+# Notes
+
+## Embedding the Autodesk APS Viewer in a web app, without leaking your keys
+
+URL: https://devcad.tech/notes/embed-aps-viewer-in-a-web-app/ | Published 2026-12-24
+
+The smallest working setup for showing a Revit or DWG model in the browser: a server route that hands out short-lived viewer tokens, and a page that loads the model by URN.
+
+Sending a model link is easier than asking someone to install Revit. The Autodesk Platform Services (APS) Viewer shows translated models in any browser. Getting a first model on screen is quick. Most of the mistakes come from the setup around it, the token most of all. This note covers the general approach, not production code.
+
+### 1. Keep the client secret on the server
+
+The viewer needs an access token, and the token comes from your APS client ID and secret. The secret must never reach the browser. Add a small server route that asks APS for a two-legged token with only the viewables:read scope, and return just the token and its expiry.
+
+```javascript
+// Node / Express
+app.get("/api/viewer-token", async (req, res) => {
+  const basic = Buffer.from(
+    `${process.env.APS_CLIENT_ID}:${process.env.APS_CLIENT_SECRET}`
+  ).toString("base64");
+
+  const r = await fetch("https://developer.api.autodesk.com/authentication/v2/token", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${basic}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: "grant_type=client_credentials&scope=viewables:read",
+  });
+  const { access_token, expires_in } = await r.json();
+  res.json({ access_token, expires_in });
+});
+```
+
+A viewables:read token can only display models. If someone copies it out of the browser, they can't upload, delete or read your buckets.
+
+### 2. Load the viewer and the model
+
+Include the viewer's script and stylesheet from Autodesk's CDN (version 7), then start it with a function that fetches your token. The model is identified by its URN, which is the base64 ID you get when the file is uploaded and translated.
+
+```javascript
+const options = {
+  env: "AutodeskProduction2",
+  api: "streamingV2",
+  getAccessToken: async (done) => {
+    const { access_token, expires_in } = await fetch("/api/viewer-token").then((r) => r.json());
+    done(access_token, expires_in);
+  },
+};
+
+Autodesk.Viewing.Initializer(options, () => {
+  const viewer = new Autodesk.Viewing.GuiViewer3D(document.getElementById("viewer"));
+  viewer.start();
+  Autodesk.Viewing.Document.load(`urn:${urn}`, (doc) => {
+    viewer.loadDocumentNode(doc, doc.getRoot().getDefaultGeometry());
+  }, (code, message) => console.error("Could not load model", code, message));
+});
+```
+
+### Where it usually goes wrong
+
+- The model was never translated. Uploading a file isn't enough: run a Model Derivative job and wait for the manifest to report success before you try to show it.
+- The URN is wrong. It has to be URL-safe base64 with no padding, and the same string you translated.
+- The viewer opens a 3D view nobody wanted. getDefaultGeometry() picks one for you. To open a sheet, search the document for 2D viewables and load that node instead.
+- Tokens expire after about an hour. Because getAccessToken fetches a new one, long sessions keep working.
+
+### Worth building in
+
+- A loading state and a clear message when a model is still translating.
+- A list of sheets and views, so people don't have to use the viewer's own model browser.
+- Simple access rules on the token route, so only signed-in users can open client models.
+
+## Building a custom Revit ribbon tab for your firm's add-ins
+
+URL: https://devcad.tech/notes/custom-revit-ribbon-tab-for-addins/ | Published 2026-12-24
+
+How to give internal Revit tools one home: an external application that creates a tab and panels at startup, a manifest file, and a few habits that keep the toolbar tidy as tools are added.
+
+Once a team has more than a few Revit add-ins, nobody can find them. Each one adds a button under the shared Add-Ins tab, and the newest tools get used least. A custom ribbon tab fixes that: one branded tab, panels grouped by task, and a single installer. This note covers the general approach, not production code.
+
+### 1. Create the tab when Revit starts
+
+The ribbon is built by an external application, a class that implements IExternalApplication. Revit calls OnStartup once, which is where you create the tab, its panels and the buttons. Each button points to an external command class in your assembly.
+
+```csharp
+public class App : IExternalApplication
+{
+    const string Tab = "DevCAD";
+
+    public Result OnStartup(UIControlledApplication app)
+    {
+        app.CreateRibbonTab(Tab);
+        var site = app.CreateRibbonPanel(Tab, "Site");
+
+        var path = Assembly.GetExecutingAssembly().Location;
+        var data = new PushButtonData("ImportTopo", "Import\nTopo", path,
+                                      "DevCAD.Commands.ImportTopoCommand")
+        {
+            ToolTip = "Create a toposolid from contour lines in a linked DWG.",
+            LargeImage = LoadIcon("topo32.png"),
+            Image = LoadIcon("topo16.png"),
+        };
+        site.AddItem(data);
+        return Result.Succeeded;
+    }
+
+    public Result OnShutdown(UIControlledApplication app) => Result.Succeeded;
+}
+```
+
+### 2. Register it with a manifest
+
+Revit finds add-ins through .addin files in its Addins folder, one folder per Revit version. Register the application once. The buttons it creates load their commands from the same DLL, so you don't need a manifest entry per tool.
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>DevCAD Tools</Name>
+    <Assembly>C:\Program Files\DevCAD\DevCAD.Tools.dll</Assembly>
+    <FullClassName>DevCAD.App</FullClassName>
+    <AddInId>8f1c6a52-3b0e-4d6a-9a77-2f3e1d4c5b60</AddInId>
+    <VendorId>DEVCAD</VendorId>
+  </AddIn>
+</RevitAddIns>
+```
+
+### Habits that keep it tidy
+
+- Group panels by what people are doing (Site, Families, Sheets, QA), not by who wrote the tool.
+- Give every button a tooltip that says what it changes in the model. People try tools they understand.
+- Use stacked or pulldown buttons for related tools, so the tab still fits on a laptop screen.
+- Grey out tools that don't apply with IExternalCommandAvailability, for example a sheet tool when no sheet is open.
+- Keep one installer that copies the DLL and the .addin files for every supported Revit version.
+
+Adding a new tool then means writing one command class and one PushButtonData, and the whole team sees it at their next restart.
+
+## Adding users to Autodesk Construction Cloud (Forma) projects with the Admin API
+
+URL: https://devcad.tech/notes/automate-acc-forma-project-user-access/ | Published 2026-12-24
+
+Why project access is worth automating, and how the Admin API assigns users and product access across many projects in a few calls instead of an afternoon in project settings.
+
+Giving a new starter access to twenty projects in Autodesk Construction Cloud, which Autodesk now documents under the Forma name, means opening each project's settings and adding them by hand. The Admin API does the same in a loop. This note covers the general approach, not production code.
+
+### 1. Get the right token and project ID
+
+- The endpoints need the account:write scope. Use a three-legged token from an admin who signs in, or a two-legged token that acts as an admin by sending their user ID in the User-Id header.
+- Project IDs from the Data Management API start with "b.". The Admin API wants the same ID without that prefix.
+- These endpoints work with ACC projects, not older BIM 360 ones.
+
+### 2. Add one user
+
+POST the user's email and the products they should see. Product access is set per product (docs, build, designCollaboration, modelCoordination and so on) as administrator, member or none.
+
+```javascript
+await fetch(
+  `https://developer.api.autodesk.com/construction/admin/v1/projects/${projectId}/users`,
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email: "new.starter@example.com",
+      products: [
+        { key: "projectAdministration", access: "none" },
+        { key: "docs", access: "member" },
+        { key: "designCollaboration", access: "member" },
+      ],
+    }),
+  }
+);
+```
+
+Watch the rules for projectAdministration: if it's none, the other products must be member, and if it's administrator, they must all be administrator. Member isn't allowed for projectAdministration itself.
+
+### 3. Add many users at once
+
+For a batch, POST to projects/{projectId}/users:import on the v2 path with a users array, up to 200 per request. The call returns 202 and finishes in the background, so check the project's user list afterwards. Set suppressAdministrativeEmails if you don't want everyone to get an invite email.
+
+### Worth building in
+
+- Access templates by role (designer, reviewer, site team), so admins pick a role instead of ticking product boxes.
+- A preview of every change before it runs, across all selected projects.
+- A log of who granted what and when. The API doesn't keep one for you in a form that's easy to report on.
+
+## Batch PDF and DWG exports from Revit models with Autodesk Platform Services
+
+URL: https://devcad.tech/notes/revit-pdf-dwg-exports-with-aps/ | Published 2026-12-19
+
+How a cloud export workflow is put together: package the model and its links, upload in chunks, run a Model Derivative job, then collect the drawings. No local Revit machine needed.
+
+Publishing sheet sets from a desktop Revit session ties up a machine and a person, one set at a time. Autodesk Platform Services (APS) can do the heavy part in the cloud. This note walks through the shape of that workflow and the places it usually goes wrong. It covers the general approach, not production code.
+
+### 1. Package the model with its links
+
+A host model with linked RVTs only translates correctly if the links travel with it in the folder structure the host expects. Put the host and its links in one ZIP, keep the relative paths, and tell the translation job which file is the root.
+
+```json
+{
+  "input": {
+    "urn": "<base64 URN of the uploaded ZIP>",
+    "compressedUrn": true,
+    "rootFilename": "Project-Host.rvt"
+  },
+  "output": {
+    "formats": [{ "type": "svf2", "views": ["2d", "3d"] }]
+  }
+}
+```
+
+### 2. Upload large files in chunks
+
+Big models fail as single uploads. The Object Storage Service hands out signed S3 upload URLs for each part, so the file goes up in chunks and a dropped connection only costs one part. Trim what the export doesn't need first: purged families, old design options and unused CAD imports all add size.
+
+- Request signed URLs for the parts: GET .../buckets/{bucket}/objects/{name}/signeds3upload?parts=N
+- PUT each chunk to its URL, retrying only the chunks that fail
+- Finish with a POST to the same signeds3upload endpoint, passing the upload key
+
+### 3. Run the job and watch the manifest
+
+POST the job to the Model Derivative designdata/job endpoint, then poll the manifest until it reports success or failure. The manifest is also where the 2D sheets show up, each as its own derivative. For Revit 2022 and later files, sheets come through as vector PDFs you can download directly.
+
+Which outputs you get, DWG included, depends on the file version and the formats Model Derivative supports for Revit at the time. Check Autodesk's supported formats table rather than assuming.
+
+### Worth building in
+
+- A preflight checklist before upload: sheets published, links loaded, file names without odd characters. Most failed jobs come from skipped preparation, not from APS.
+- Visible progress through each stage (upload, translate, extract, download), so users don't start the job twice.
+- Readable error messages that point at the cause, such as a missing link or an unsupported file version.
+
+## Moving an old AutoLISP routine to C# and the AutoCAD .NET API
+
+URL: https://devcad.tech/notes/autolisp-to-csharp-autocad-net/ | Published 2026-12-19
+
+A side-by-side example of porting a small LISP command to a C# plugin, and the checklist I use to decide when a routine is worth moving at all.
+
+Most offices have a folder of AutoLISP routines that one person wrote years ago. They still work, mostly, but nobody wants to touch them. Moving the important ones to C# gives you proper error handling, a debugger, version control that people actually use, and a path to WPF dialogs and installers.
+
+### The LISP version
+
+A typical small routine: pick objects and move them onto a layer, creating the layer if it's missing.
+
+```lisp
+(defun c:TOLAYER (/ ss lay)
+  (setq lay "A-ANNO-NOTE")
+  (if (not (tblsearch "LAYER" lay))
+    (command "_.-LAYER" "_M" lay ""))
+  (if (setq ss (ssget))
+    (command "_.CHPROP" ss "" "_LA" lay ""))
+  (princ))
+```
+
+### The C# version
+
+The same command as a .NET plugin. Everything happens inside one transaction, so a failure leaves the drawing as it was, and there's no reliance on command-line prompts that change between versions.
+
+```csharp
+[CommandMethod("TOLAYER", CommandFlags.Modal | CommandFlags.UsePickSet)]
+public void ToLayer()
+{
+    const string layer = "A-ANNO-NOTE";
+    var doc = Application.DocumentManager.MdiActiveDocument;
+    var ed = doc.Editor;
+
+    var sel = ed.GetSelection();
+    if (sel.Status != PromptStatus.OK) return;
+
+    using var tr = doc.Database.TransactionManager.StartTransaction();
+    var layers = (LayerTable)tr.GetObject(doc.Database.LayerTableId, OpenMode.ForRead);
+    if (!layers.Has(layer))
+    {
+        layers.UpgradeOpen();
+        var rec = new LayerTableRecord { Name = layer };
+        layers.Add(rec);
+        tr.AddNewlyCreatedDBObject(rec, true);
+    }
+
+    foreach (var id in sel.Value.GetObjectIds())
+    {
+        var ent = (Entity)tr.GetObject(id, OpenMode.ForWrite);
+        ent.Layer = layer;
+    }
+    tr.Commit();
+    ed.WriteMessage($"\n{sel.Value.Count} object(s) moved to {layer}.");
+}
+```
+
+### When a routine is worth moving
+
+- It's used every week by more than one person.
+- It breaks quietly, or only one person knows how to fix it.
+- It needs a proper dialog, settings, or to talk to Excel, a database or the web.
+- It has to run across several AutoCAD versions and be installed the same way on every machine.
+
+Small one-off helpers can stay as LISP. The goal is to move the routines the office depends on, not to rewrite everything.
+
+## Turning contour lines in a linked DWG into a Revit toposolid
+
+URL: https://devcad.tech/notes/contour-lines-to-revit-toposolid/ | Published 2026-11-08
+
+The general approach behind Import Topo from CAD: read the contours from the linked drawing, collect clean points with real elevations, and create the toposolid in one transaction.
+
+Site teams usually get topography as a survey drawing: contour polylines drawn at their real elevations. Rebuilding that terrain in Revit by hand means placing points one at a time, which is slow and easy to get wrong. The add-in reads the linked drawing instead. This note covers the general approach, not the production code.
+
+### 1. Read the geometry from the linked drawing
+
+A linked or imported DWG is an ImportInstance. Its geometry comes back as a GeometryInstance, and GetInstanceGeometry() returns it with the link's transform already applied, so the points land where the drawing sits in the model.
+
+```csharp
+var options = new Options { ComputeReferences = false };
+var points = new List<XYZ>();
+
+foreach (var obj in importInstance.get_Geometry(options))
+{
+    if (obj is not GeometryInstance gi) continue;
+    foreach (var item in gi.GetInstanceGeometry())
+    {
+        switch (item)
+        {
+            case PolyLine pl: points.AddRange(pl.GetCoordinates()); break;
+            case Curve c:     points.AddRange(c.Tessellate());      break;
+        }
+    }
+}
+```
+
+### 2. Clean the points before Revit sees them
+
+- Contours drawn flat at Z = 0 carry no elevation. Check for that early and tell the user, instead of building a flat toposolid.
+- Neighbouring polylines share vertices. Merge points that sit within a small tolerance so the surface doesn't get spikes.
+- Very dense polylines add points without adding accuracy. Thinning them keeps the toposolid fast to edit.
+
+### 3. Create the toposolid
+
+Revit 2024 replaced topography surfaces with toposolids. Toposolid.Create takes the points, a toposolid type and a level, and runs inside a normal transaction.
+
+```csharp
+var typeId = new FilteredElementCollector(doc)
+    .OfClass(typeof(ToposolidType))
+    .FirstElementId();
+
+using var tx = new Transaction(doc, "Import topo from CAD");
+tx.Start();
+var topo = Toposolid.Create(doc, cleanedPoints, typeId, levelId);
+tx.Commit();
+```
+
+### Worth building in
+
+- A way to pick which DWG layers hold the contours, since survey drawings mix contours with text, grids and boundaries.
+- A short summary before anything is created: how many points, and the lowest and highest elevation found.
+- A single transaction, so a wrong pick is one undo away.

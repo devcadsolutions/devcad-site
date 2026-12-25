@@ -1,0 +1,196 @@
+# Deploys the static site on the `live` branch to the devcad.tech VPS.
+#
+# The `live` branch holds only built files (published by scripts/publish-live.sh),
+# plus this workflow so that a push to `live` runs it.
+#
+# On the VPS it stages the new files next to the `devcad-main` web root, swaps them in,
+# restarts only `devcad-main`, then checks the public site. If a check fails it swaps
+# the previous release back. The last 3 previous releases are kept for rollback.
+#
+# Repository secrets needed (Settings > Secrets and variables > Actions):
+#   VPS_HOST     - VPS hostname or IP
+#   VPS_USER     - SSH user that can run docker (e.g. root)
+#   VPS_SSH_KEY  - private key for that user (the public key is in its authorized_keys),
+#                  either as-is or as one line of base64 (base64 -w0 keyfile)
+# Optional repository variables:
+#   VPS_PORT        - SSH port (default 22)
+#   SITE_CONTAINER  - container serving devcad.tech (default devcad-main)
+#   SITE_WEBROOT    - web root path inside the container (default /usr/share/nginx/html)
+
+name: Deploy devcad.tech to VPS
+
+on:
+  push:
+    branches:
+      - live
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SHA: ${{ github.sha }}
+      REPO_URL: https://github.com/${{ github.repository }}
+      CONTAINER: ${{ vars.SITE_CONTAINER || 'devcad-main' }}
+      WEBROOT: ${{ vars.SITE_WEBROOT || '/usr/share/nginx/html' }}
+      PORT: ${{ vars.VPS_PORT || '22' }}
+    steps:
+      - name: Check secrets are set
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          missing=""
+          [ -n "$VPS_HOST" ] || missing="$missing VPS_HOST"
+          [ -n "$VPS_USER" ] || missing="$missing VPS_USER"
+          [ -n "$VPS_SSH_KEY" ] || missing="$missing VPS_SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+
+      - name: Set up SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          # The key may be pasted as-is, or as one line of base64 (easier to copy from a browser terminal).
+          if printf '%s' "$VPS_SSH_KEY" | grep -q 'BEGIN'; then
+            # Strip Windows line endings and stray indentation that pasting can add
+            printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/deploy_key
+          else
+            printf '%s' "$VPS_SSH_KEY" | tr -d ' \r\n\t' | base64 -d > ~/.ssh/deploy_key 2>/dev/null || true
+          fi
+          chmod 600 ~/.ssh/deploy_key
+          if ! ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1; then
+            lines=$(wc -l < ~/.ssh/deploy_key)
+            echo "::error::VPS_SSH_KEY is not a valid private key ($lines lines after cleanup; a full ed25519 key is 7). It was probably cut off when copied. Paste it again, or paste one line of base64 from: base64 -w0 KEYFILE"
+            exit 1
+          fi
+          # The VPS often ignores SSH for a minute or two at a time; back off and keep trying
+          # (about 8 minutes in all) before giving up.
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if ssh-keyscan -T 15 -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then break; fi
+            [ "$i" = 10 ] && { echo "::error::Could not reach the VPS on SSH port $PORT"; exit 1; }
+            echo "SSH not answering yet (try $i), waiting $((i * 10))s"
+            sleep $((i * 10))
+          done
+
+      - name: Stage, swap and restart on the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            "SHA='$SHA' REPO_URL='$REPO_URL' CONTAINER='$CONTAINER' WEBROOT='$WEBROOT' bash -s" <<'REMOTE'
+          set -euo pipefail
+          SRC=$(docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$WEBROOT\"}}{{.Source}}{{end}}{{end}}" "$CONTAINER")
+          if [ -z "$SRC" ] || [ ! -d "$SRC" ]; then
+            echo "Could not find the host folder mounted at $WEBROOT in $CONTAINER"
+            exit 1
+          fi
+          echo "Web root on host: $SRC"
+          SHORT=${SHA:0:7}
+          STAGE="$SRC.incoming-$SHORT"
+          rm -rf "$STAGE"
+          git clone --quiet --depth 1 --branch live "$REPO_URL" "$STAGE"
+          if [ "$(git -C "$STAGE" rev-parse HEAD)" != "$SHA" ]; then
+            echo "Cloned commit does not match $SHA (a newer push?). Stopping."
+            rm -rf "$STAGE"
+            exit 1
+          fi
+          rm -rf "$STAGE/.git" "$STAGE/.github"
+          [ -f "$STAGE/index.html" ] || { echo "No index.html in the build"; rm -rf "$STAGE"; exit 1; }
+          PREV="$SRC.prev-$(date -u +%Y%m%d%H%M%S)"
+          mv "$SRC" "$PREV"
+          mv "$STAGE" "$SRC"
+          echo "$PREV" > "$SRC.last-prev"
+          docker restart "$CONTAINER" >/dev/null
+          echo "Swapped in $SHORT. Previous release kept at $PREV"
+          # Speed: gzip text files and let browsers cache hashed assets. Lives inside the
+          # container, so it is re-applied on every deploy. Skipped (and removed) if nginx rejects it.
+          PERF=/etc/nginx/conf.d/zz-devcad-perf.conf
+          if docker exec "$CONTAINER" sh -c 'command -v nginx >/dev/null && [ -d /etc/nginx/conf.d ]'; then
+            docker exec -i "$CONTAINER" sh -c "cat > $PERF" <<'NGINX'
+          gzip on;
+          gzip_vary on;
+          gzip_comp_level 6;
+          gzip_min_length 1024;
+          gzip_types text/css text/plain text/xml application/javascript application/json application/xml application/rss+xml image/svg+xml;
+          map $uri $devcad_cache {
+            ~^/_next/static/                               "public, max-age=31536000, immutable";
+            ~\.(?:jpe?g|png|webp|avif|gif|svg|ico|woff2?)$  "public, max-age=604800";
+            default                                        "no-cache";
+          }
+          add_header Cache-Control $devcad_cache;
+          NGINX
+            if docker exec "$CONTAINER" nginx -t >/dev/null 2>&1; then
+              docker exec "$CONTAINER" nginx -s reload && echo "Compression and caching on"
+            else
+              echo "nginx rejected the speed settings; leaving them off"
+              docker exec "$CONTAINER" nginx -t 2>&1 | tail -3 || true
+              docker exec "$CONTAINER" rm -f "$PERF"
+            fi
+          fi
+          # keep the 3 newest previous releases
+          ls -1dt "$SRC".prev-* 2>/dev/null | tail -n +4 | xargs -r rm -rf
+          REMOTE
+
+      - name: Check the live site
+        id: check
+        run: |
+          ok=1
+          sleep 5
+          check() {
+            local url="$1" want="$2"
+            local body
+            body=$(curl -fsSL --retry 5 --retry-delay 3 "$url") || { echo "::error::$url did not load"; ok=0; return; }
+            if [ -n "$want" ] && ! grep -qF "$want" <<<"$body"; then
+              echo "::error::$url loaded but is missing: $want"
+              ok=0
+            fi
+          }
+          check "https://devcad.tech/" "Revit and AutoCAD tools"
+          check "https://devcad.tech/services/" ""
+          check "https://devcad.tech/work/" ""
+          check "https://ai.devcad.tech/" ""
+          curl -sI -H 'Accept-Encoding: gzip' https://devcad.tech/ | grep -iE 'content-encoding|cache-control' || echo "No compression header seen"
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          [ "$ok" = 1 ]
+
+      - name: Tell Bing and other IndexNow engines about the pages
+        if: success()
+        continue-on-error: true
+        run: |
+          # Public IndexNow key; the same value is served at https://devcad.tech/c91efa5ef026f9ce5a62dd0a08bac50b.txt
+          KEY=c91efa5ef026f9ce5a62dd0a08bac50b
+          URLS=$(curl -fsSL https://devcad.tech/sitemap.xml | grep -oE '<loc>[^<]+' | sed 's/<loc>//' | python3 -c 'import json,sys;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          curl -sS -o /dev/null -w "IndexNow answered %{http_code}\n" -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data "{\"host\":\"devcad.tech\",\"key\":\"$KEY\",\"keyLocation\":\"https://devcad.tech/$KEY.txt\",\"urlList\":$URLS}"
+
+      - name: Roll back if the check failed
+        if: failure() && steps.check.outcome == 'failure'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            "CONTAINER='$CONTAINER' WEBROOT='$WEBROOT' bash -s" <<'REMOTE'
+          set -euo pipefail
+          SRC=$(docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$WEBROOT\"}}{{.Source}}{{end}}{{end}}" "$CONTAINER")
+          PREV=$(cat "$SRC.last-prev")
+          FAILED="$SRC.failed-$(date -u +%Y%m%d%H%M%S)"
+          mv "$SRC" "$FAILED"
+          mv "$PREV" "$SRC"
+          docker restart "$CONTAINER" >/dev/null
+          echo "Rolled back to $PREV. Failed release kept at $FAILED"
+          REMOTE

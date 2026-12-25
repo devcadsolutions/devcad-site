@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>DevCAD Solutions Notes</title>
+    <link>https://devcad.tech/notes/</link>
+    <atom:link href="https://devcad.tech/notes/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Notes on Revit API, AutoCAD .NET and Autodesk Platform Services work by Justine Bautista.</description>
+    <language>en</language>
+    <item>
+      <title>Embedding the Autodesk APS Viewer in a web app, without leaking your keys</title>
+      <link>https://devcad.tech/notes/embed-aps-viewer-in-a-web-app/</link>
+      <guid isPermaLink="true">https://devcad.tech/notes/embed-aps-viewer-in-a-web-app/</guid>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
+      <description>The smallest working setup for showing a Revit or DWG model in the browser: a server route that hands out short-lived viewer tokens, and a page that loads the model by URN.</description>
+      <category>APS</category>
+      <category>Viewer</category>
+      <category>JavaScript</category>
+      <category>Revit</category>
+      <category>Web app</category>
+    </item>
+    <item>
+      <title>Building a custom Revit ribbon tab for your firm's add-ins</title>
+      <link>https://devcad.tech/notes/custom-revit-ribbon-tab-for-addins/</link>
+      <guid isPermaLink="true">https://devcad.tech/notes/custom-revit-ribbon-tab-for-addins/</guid>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
+      <description>How to give internal Revit tools one home: an external application that creates a tab and panels at startup, a manifest file, and a few habits that keep the toolbar tidy as tools are added.</description>
+      <category>Revit API</category>
+      <category>Ribbon</category>
+      <category>C#</category>
+      <category>Add-ins</category>
+      <category>BIM tools</category>
+    </item>
+    <item>
+      <title>Adding users to Autodesk Construction Cloud (Forma) projects with the Admin API</title>
+      <link>https://devcad.tech/notes/automate-acc-forma-project-user-access/</link>
+      <guid isPermaLink="true">https://devcad.tech/notes/automate-acc-forma-project-user-access/</guid>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Why project access is worth automating, and how the Admin API assigns users and product access across many projects in a few calls instead of an afternoon in project settings.</description>
+      <category>APS</category>
+      <category>ACC</category>
+      <category>Forma</category>
+      <category>Admin API</category>
+      <category>Permissions</category>
+    </item>
+    <item>
+      <title>Batch PDF and DWG exports from Revit models with Autodesk Platform Services</title>
+      <link>https://devcad.tech/notes/revit-pdf-dwg-exports-with-aps/</link>
+      <guid isPermaLink="true">https://devcad.tech/notes/revit-pdf-dwg-exports-with-aps/</guid>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <description>How a cloud export workflow is put together: package the model and its links, upload in chunks, run a Model Derivative job, then collect the drawings. No local Revit machine needed.</description>
+      <category>APS</category>
+      <category>Model Derivative</category>
+      <category>Revit</category>
+      <category>PDF export</category>
+      <category>DWG export</category>
+    </item>
+    <item>
+      <title>Moving an old AutoLISP routine to C# and the AutoCAD .NET API</title>
+      <link>https://devcad.tech/notes/autolisp-to-csharp-autocad-net/</link>
+      <guid isPermaLink="true">https://devcad.tech/notes/autolisp-to-csharp-autocad-net/</guid>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <description>A side-by-side example of porting a small LISP command to a C# plugin, and the checklist I use to decide when a routine is worth moving at all.</description>
+      <category>AutoLISP</category>
+      <category>AutoCAD .NET</category>
+      <category>C#</category>
+      <category>Legacy modernisation</category>
+    </item>
+    <item>
+      <title>Turning contour lines in a linked DWG into a Revit toposolid</title>
+      <link>https://devcad.tech/notes/contour-lines-to-revit-toposolid/</link>
+      <guid isPermaLink="true">https://devcad.tech/notes/contour-lines-to-revit-toposolid/</guid>
+      <pubDate>Sun, 08 Nov 2026 00:00:00 GMT</pubDate>
+      <description>The general approach behind Import Topo from CAD: read the contours from the linked drawing, collect clean points with real elevations, and create the toposolid in one transaction.</description>
+      <category>Revit API</category>
+      <category>Toposolid</category>
+      <category>CAD import</category>
+      <category>C#</category>
+    </item>
+  </channel>
+</rss>
