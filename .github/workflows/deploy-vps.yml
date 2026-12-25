@@ -166,6 +166,17 @@ jobs:
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
           [ "$ok" = 1 ]
 
+      - name: Tell Bing and other IndexNow engines about the pages
+        if: success()
+        continue-on-error: true
+        run: |
+          # Public IndexNow key; the same value is served at https://devcad.tech/c91efa5ef026f9ce5a62dd0a08bac50b.txt
+          KEY=c91efa5ef026f9ce5a62dd0a08bac50b
+          URLS=$(curl -fsSL https://devcad.tech/sitemap.xml | grep -oE '<loc>[^<]+' | sed 's/<loc>//' | python3 -c 'import json,sys;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          curl -sS -o /dev/null -w "IndexNow answered %{http_code}\n" -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data "{\"host\":\"devcad.tech\",\"key\":\"$KEY\",\"keyLocation\":\"https://devcad.tech/$KEY.txt\",\"urlList\":$URLS}"
+
       - name: Roll back if the check failed
         if: failure() && steps.check.outcome == 'failure'
         env:
