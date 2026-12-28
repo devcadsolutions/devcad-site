@@ -968,3 +968,7 @@ body { padding-bottom: 38px; }
 .faq summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .faq details p { margin: 0 0 20px; max-width: 70ch; }
 @media (prefers-reduced-motion: reduce) { .faq summary::after { transition: none; } }
+
+/* ---------- speed: skip rendering sections until they're near the screen ---------- */
+main > .section:not(.closing) { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+@media print { main > .section { content-visibility: visible; } }

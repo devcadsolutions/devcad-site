@@ -478,6 +478,83 @@ Autodesk.Viewing.Initializer(options, () => {
       },
     ],
   },
+  {
+    slug: "reload-revit-links-local-and-cloud-api",
+    title: "Finding and reloading broken Revit links with the API, local and cloud",
+    summary:
+      "How a link manager reads every Revit link's status, reloads the ones that moved, and points cloud links at the right ACC model, plus the rules that keep it from fighting Revit.",
+    date: "2026-12-28",
+    tags: ["Revit API", "Revit links", "ACC", "C#", "Model management"],
+    related: ["revit-link-manager-reference-workflow-tool"],
+    body: [
+      {
+        type: "p",
+        text: "Open a large project and the Manage Links dialog often tells a sad story: links Not Found because a folder was renamed, cloud models that point to an old copy, links someone unloaded months ago. Fixing them one row at a time is slow. A small add-in can report every link at once and repair most of them in a single pass. This note covers the general approach, not production code.",
+      },
+      { type: "h2", text: "1. List every link and its status" },
+      {
+        type: "p",
+        text: "Each Revit link in a model is a RevitLinkType (the file) with one or more RevitLinkInstance elements (its placements). The type holds the external file reference, which tells you the saved path and whether Revit could load it.",
+      },
+      {
+        type: "code",
+        lang: "csharp",
+        code: `var report = new List<(string Name, string Path, LinkedFileStatus Status)>();
+
+foreach (RevitLinkType link in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkType)))
+{
+    if (link.IsNestedLink) continue;            // nested links are managed by their parent
+    var ext = link.GetExternalFileReference();
+    var path = ModelPathUtils.ConvertModelPathToUserVisiblePath(ext.GetAbsolutePath());
+    report.Add((link.Name, path, ext.GetLinkedFileStatus()));
+}`,
+      },
+      {
+        type: "p",
+        text: "LinkedFileStatus separates the cases you care about: Loaded, NotFound, Unloaded, and a few others such as an invalid or locally unloaded link. That list alone is worth showing to the team before anything changes.",
+      },
+      { type: "h2", text: "2. Reload from a new local path" },
+      {
+        type: "p",
+        text: "When a link is Not Found because files moved, search the new project folder for a file with the same name and reload from it. LoadFrom takes a ModelPath and a workset configuration, and returns a LinkLoadResult that says whether it worked.",
+      },
+      {
+        type: "code",
+        lang: "csharp",
+        code: `var newPath = ModelPathUtils.ConvertUserVisiblePathToModelPath(foundFile);
+// null keeps the worksets the link had open before
+LinkLoadResult result = link.LoadFrom(newPath, null);
+
+if (result.LoadResult != LinkLoadResultType.LinkLoaded)
+    log.Add($"{link.Name}: {result.LoadResult}");`,
+      },
+      { type: "h2", text: "3. Point a link at a cloud model" },
+      {
+        type: "p",
+        text: "Models in Autodesk Construction Cloud aren't addressed by a file path. Build a cloud ModelPath from the region and the project and model GUIDs, then load from it the same way. The GUIDs come from the cloud model you want to link, for example from the Data Management API or from a host model that already links it correctly.",
+      },
+      {
+        type: "code",
+        lang: "csharp",
+        code: `ModelPath cloudPath = ModelPathUtils.ConvertCloudGUIDsToCloudPath(
+    ModelPathUtils.CloudRegionUS, projectGuid, modelGuid);
+
+link.LoadFrom(cloudPath, null);`,
+      },
+      { type: "h2", text: "Rules that keep it out of trouble" },
+      {
+        type: "list",
+        items: [
+          "Load, reload and unload links with no transaction open. Revit runs those operations itself, so call them between transactions, not inside one.",
+          "Warn the user first: loading links clears the model's undo history, so earlier steps can't be undone afterwards.",
+          "Report first, fix second. Show the full list with the proposed new path for each link and let a person approve it.",
+          "Match on file name and check the match. Two folders can hold files with the same name, so warn instead of guessing.",
+          "Leave nested links alone. Repair them in the model that owns them.",
+          "Log every change with the old and new path, so a wrong repair is easy to undo.",
+        ],
+      },
+    ],
+  },
 ];
 
 const showDrafts = process.env.NEXT_PUBLIC_SHOW_DRAFTS === "1";
