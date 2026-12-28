@@ -1,0 +1,309 @@
+# Builds devcadsolutions/ai-workflow-devcad-site and deploys it to ai.devcad.tech
+# on the VPS, using this repository's VPS secrets (the ai repo has none).
+#
+# How it runs:
+#   - Every hour (schedule): if the ai repo's `main` has a commit that isn't live yet,
+#     it is built and deployed. Scheduled runs only deploy after a first manual deploy
+#     has written the marker file on the VPS, and they skip quietly if SSH is down.
+#   - By hand (Actions > Deploy ai.devcad.tech to VPS > Run workflow): deploys the
+#     ref you give (default `main`). Tick "dry_run" to build and test everything,
+#     including the nginx config, without touching the live site.
+#   GitHub pauses scheduled workflows after 60 days without activity in this repo;
+#   re-enable it from the Actions tab if that happens.
+#
+# On the VPS it:
+#   - stages the build next to the folder mounted into `devcad-ai`, swaps it in,
+#   - installs deploy/nginx.conf from the ai repo (if present) into devcad-ai after
+#     testing it with `nginx -t` in a throwaway container of the same image,
+#   - restarts only `devcad-ai`, then checks the public site.
+# If a check fails, the previous files and nginx config are put back. The 3 newest
+# previous releases are kept. It never touches devcad-main, the studio site or Traefik.
+#
+# Uses the repository secrets VPS_HOST, VPS_USER, VPS_SSH_KEY (shared with the
+# devcad.tech and website.devcad.tech deploys) and the optional variable VPS_PORT.
+
+name: Deploy ai.devcad.tech to VPS
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit of ai-workflow-devcad-site to deploy
+        default: main
+      dry_run:
+        description: Build and test only, don't change the live site
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-ai-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AI_REPO: devcadsolutions/ai-workflow-devcad-site
+  CONTAINER: devcad-ai
+  WEBROOT: /usr/share/nginx/html
+  NGINX_CONF_PATH: /etc/nginx/conf.d/default.conf
+  PORT: ${{ vars.VPS_PORT || '22' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SCHEDULED: ${{ github.event_name == 'schedule' }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'main' }}
+    steps:
+      - name: Find the commit to deploy
+        id: target
+        run: |
+          set -euo pipefail
+          url="https://github.com/$AI_REPO"
+          sha=$(git ls-remote "$url" "refs/heads/$REF" | cut -f1)
+          [ -n "$sha" ] || sha=$(git ls-remote "$url" "refs/tags/$REF" | cut -f1)
+          if [ -z "$sha" ] && printf '%s' "$REF" | grep -Eq '^[0-9a-f]{7,40}$'; then sha="$REF"; fi
+          [ -n "$sha" ] || { echo "::error::Could not find $REF in $AI_REPO"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Target: $AI_REPO@$sha ($REF)"
+
+      - name: Set up SSH
+        id: ssh
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -uo pipefail
+          for v in VPS_HOST VPS_USER VPS_SSH_KEY; do
+            [ -n "${!v}" ] || { echo "::error::Missing repository secret $v"; exit 1; }
+          done
+          mkdir -p ~/.ssh
+          if printf '%s' "$VPS_SSH_KEY" | grep -q 'BEGIN'; then
+            printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/deploy_key
+          else
+            printf '%s' "$VPS_SSH_KEY" | tr -d ' \r\n\t' | base64 -d > ~/.ssh/deploy_key 2>/dev/null || true
+          fi
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1 || { echo "::error::VPS_SSH_KEY is not a valid private key"; exit 1; }
+          # The VPS sometimes ignores SSH for a minute or two. Scheduled runs give up
+          # quietly (the next hour tries again); manual runs keep trying for ~8 minutes.
+          tries=10; [ "$SCHEDULED" = true ] && tries=3
+          for i in $(seq 1 $tries); do
+            if ssh-keyscan -T 15 -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then
+              echo "reachable=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            [ "$i" = "$tries" ] && break
+            echo "SSH not answering yet (try $i), waiting $((i * 10))s"; sleep $((i * 10))
+          done
+          if [ "$SCHEDULED" = true ]; then
+            echo "::warning::VPS not reachable on SSH; skipping this hourly check"
+            echo "reachable=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "::error::Could not reach the VPS on SSH port $PORT"; exit 1
+
+      - name: Check what is live
+        id: live
+        if: steps.ssh.outputs.reachable == 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          out=$(ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            "CONTAINER='$CONTAINER' WEBROOT='$WEBROOT' bash -s" <<'REMOTE'
+          set -euo pipefail
+          SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo -n"
+          SRC=$($SUDO docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$WEBROOT\"}}{{.Source}}{{end}}{{end}}" "$CONTAINER")
+          [ -n "$SRC" ] && $SUDO test -d "$SRC" || { echo "error=no-webroot"; exit 0; }
+          echo "src=$SRC"
+          echo "deployed=$($SUDO cat "$SRC.deployed-sha" 2>/dev/null || true)"
+          echo "image=$($SUDO docker inspect -f '{{.Config.Image}}' "$CONTAINER")"
+          echo "state=$($SUDO docker inspect -f '{{.State.Status}}' "$CONTAINER")"
+          REMOTE
+          )
+          echo "$out"
+          printf '%s\n' "$out" >> "$GITHUB_OUTPUT"
+          deployed=$(printf '%s\n' "$out" | sed -n 's/^deployed=//p')
+          if printf '%s\n' "$out" | grep -q '^error='; then
+            echo "::error::Could not find the web root folder mounted into $CONTAINER"; exit 1
+          fi
+          go=true
+          if [ "$SCHEDULED" = true ]; then
+            if [ -z "$deployed" ]; then
+              echo "::notice::No deploy marker on the VPS yet; hourly runs start after the first manual deploy"; go=false
+            elif [ "$deployed" = "$SHA" ]; then
+              echo "Already live: ${SHA:0:7}"; go=false
+            fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the ai site
+        if: steps.live.outputs.go == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.AI_REPO }}
+          ref: ${{ steps.target.outputs.sha }}
+          path: ai
+
+      - uses: actions/setup-node@v4
+        if: steps.live.outputs.go == 'true'
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ai/package-lock.json
+
+      - name: Install, type check, test and build
+        if: steps.live.outputs.go == 'true'
+        working-directory: ai
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run lint
+          if node -e 'process.exit(require("./package.json").scripts.test ? 0 : 1)'; then npm test; fi
+          if node -e 'process.exit(require("./package.json").scripts["build:static"] ? 0 : 1)'; then
+            npm run build:static
+          else
+            VITE_STATIC_SITE=true npm run build
+          fi
+
+      - name: Pack the site
+        if: steps.live.outputs.go == 'true'
+        working-directory: ai
+        run: |
+          set -euo pipefail
+          [ -f dist/index.html ] || { echo "::error::No index.html in the build"; exit 1; }
+          grep -qF 'https://ai.devcad.tech/' dist/index.html || { echo "::error::Build is missing the ai.devcad.tech canonical link"; exit 1; }
+          tar -C dist -czf /tmp/site.tgz .
+          echo "Packed $(tar -tzf /tmp/site.tgz | grep -vc '/$') files"
+          if [ -f deploy/nginx.conf ]; then cp deploy/nginx.conf /tmp/nginx.conf; echo "Will install deploy/nginx.conf"; fi
+
+      - name: Upload, test, swap and restart on the VPS
+        id: upload
+        if: steps.live.outputs.go == 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          SHORT=${SHA:0:7}
+          SSH="ssh -i $HOME/.ssh/deploy_key -p $PORT -o BatchMode=yes $VPS_USER@$VPS_HOST"
+          $SSH "cat > /tmp/ai-devcad-$SHORT.tgz" < /tmp/site.tgz
+          HAS_CONF=false
+          if [ -f /tmp/nginx.conf ]; then $SSH "cat > /tmp/ai-devcad-$SHORT.nginx.conf" < /tmp/nginx.conf; HAS_CONF=true; fi
+          $SSH "SHA='$SHA' SHORT='$SHORT' CONTAINER='$CONTAINER' WEBROOT='$WEBROOT' CONF_PATH='$NGINX_CONF_PATH' HAS_CONF='$HAS_CONF' DRY_RUN='$DRY_RUN' bash -s" <<'REMOTE'
+          set -euo pipefail
+          SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo -n"
+          TGZ="/tmp/ai-devcad-$SHORT.tgz"; NEWCONF="/tmp/ai-devcad-$SHORT.nginx.conf"
+          cleanup() { rm -f "$TGZ" "$NEWCONF"; }
+          trap cleanup EXIT
+          SRC=$($SUDO docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$WEBROOT\"}}{{.Source}}{{end}}{{end}}" "$CONTAINER")
+          [ -n "$SRC" ] && $SUDO test -d "$SRC" || { echo "Could not find the host folder mounted at $WEBROOT in $CONTAINER"; exit 1; }
+          echo "Web root on host: $SRC"
+          # A stale rollback pointer from an earlier deploy must never be used
+          $SUDO rm -f "$SRC.last-prev"
+          IMAGE=$($SUDO docker inspect -f '{{.Image}}' "$CONTAINER")
+          if [ "$HAS_CONF" = true ]; then
+            if $SUDO docker inspect -f "{{range .Mounts}}{{.Destination}} {{end}}" "$CONTAINER" | tr ' ' '\n' | grep -qx "$CONF_PATH"; then
+              echo "$CONF_PATH is a mount in $CONTAINER; this workflow only installs the config by copying it in. Stopping."; exit 1
+            fi
+            echo "Testing the new nginx config in a throwaway container of the same image"
+            $SUDO docker run --rm --network none -v "$NEWCONF:/etc/nginx/conf.d/default.conf:ro" "$IMAGE" nginx -t
+          fi
+          STAGE="$SRC.incoming-$SHORT"
+          $SUDO rm -rf "$STAGE"; $SUDO mkdir -p "$STAGE"
+          $SUDO tar -xzf "$TGZ" -C "$STAGE"
+          $SUDO test -f "$STAGE/index.html" || { echo "No index.html in the upload"; $SUDO rm -rf "$STAGE"; exit 1; }
+          $SUDO chmod -R u+rwX,go+rX "$STAGE"
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: build staged and nginx config tested; nothing on the live site changed."
+            $SUDO rm -rf "$STAGE"; exit 0
+          fi
+          STAMP=$(date -u +%Y%m%d%H%M%S)
+          PREV="$SRC.prev-$STAMP"
+          # Keep the current nginx config and deployed commit with the previous release
+          $SUDO docker cp "$CONTAINER:$CONF_PATH" "$PREV.nginx.conf" 2>/dev/null || true
+          $SUDO cp "$SRC.deployed-sha" "$PREV.deployed-sha" 2>/dev/null || true
+          $SUDO mv "$SRC" "$PREV"
+          $SUDO mv "$STAGE" "$SRC"
+          echo "$PREV" | $SUDO tee "$SRC.last-prev" > /dev/null
+          if [ "$HAS_CONF" = true ]; then
+            $SUDO docker cp "$NEWCONF" "$CONTAINER:$CONF_PATH"
+            echo "Installed the nginx config from the ai repo"
+          fi
+          $SUDO docker restart "$CONTAINER" > /dev/null
+          sleep 2
+          [ "$($SUDO docker inspect -f '{{.State.Running}}' "$CONTAINER")" = true ] || { echo "$CONTAINER did not start"; exit 1; }
+          echo "$SHA" | $SUDO tee "$SRC.deployed-sha" > /dev/null
+          echo "Swapped in $SHORT. Previous release kept at $PREV"
+          # keep the 3 newest previous releases (and their saved configs)
+          for old in $($SUDO sh -c "ls -1dt '$SRC'.prev-*[0-9] 2>/dev/null" | tail -n +4); do
+            $SUDO rm -rf "$old" "$old.nginx.conf" "$old.deployed-sha"
+          done
+          REMOTE
+
+      - name: Check the live site
+        id: check
+        if: steps.live.outputs.go == 'true' && env.DRY_RUN != 'true'
+        working-directory: ai
+        run: |
+          ok=1
+          sleep 5
+          check() {
+            local url="$1" want="$2" body
+            body=$(curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors "$url") || { echo "::error::$url did not load"; ok=0; return; }
+            if [ -n "$want" ] && ! grep -qF "$want" <<<"$body"; then echo "::error::$url loaded but is missing: $want"; ok=0; fi
+          }
+          check "https://ai.devcad.tech/" "https://ai.devcad.tech/"
+          # The home page must be the one just built
+          live=$(curl -fsSL --retry 3 https://ai.devcad.tech/ | sha256sum | cut -c1-64)
+          built=$(sha256sum < dist/index.html | cut -c1-64)
+          [ "$live" = "$built" ] || { echo "::error::https://ai.devcad.tech/ is not the page just built"; ok=0; }
+          for asset in $(grep -oE '(src|href)="/assets/[^"]+"' dist/index.html | sed -E 's/^(src|href)="//; s/"$//' | sort -u); do
+            check "https://ai.devcad.tech$asset" ""
+          done
+          # Section pages from the prerender step
+          for page in faq privacy contact; do
+            [ -f "dist/$page/index.html" ] && check "https://ai.devcad.tech/$page/" ""
+          done
+          if [ -f deploy/nginx.conf ]; then
+            headers=$(curl -fsSI -H 'Accept-Encoding: gzip' https://ai.devcad.tech/)
+            grep -qi '^strict-transport-security' <<<"$headers" || { echo "::error::nginx config not in effect (no HSTS header)"; ok=0; }
+            grep -qi '^content-encoding: gzip' <<<"$headers" || echo "::warning::Home page not served gzipped"
+          fi
+          # The other sites share the VPS; warn only, since this deploy never touches them
+          for other in https://devcad.tech/ https://website.devcad.tech/; do
+            curl -fsS -o /dev/null --retry 3 --retry-delay 3 "$other" || echo "::warning::$other did not load after this deploy"
+          done
+          [ "$ok" = 1 ]
+
+      - name: Roll back if the check failed
+        if: failure() && env.DRY_RUN != 'true' && (steps.upload.outcome == 'failure' || steps.check.outcome == 'failure')
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            "CONTAINER='$CONTAINER' WEBROOT='$WEBROOT' CONF_PATH='$NGINX_CONF_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo -n"
+          SRC=$($SUDO docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$WEBROOT\"}}{{.Source}}{{end}}{{end}}" "$CONTAINER")
+          PREV=$($SUDO cat "$SRC.last-prev" 2>/dev/null || true)
+          if [ -z "$PREV" ] || ! $SUDO test -d "$PREV"; then echo "No previous release recorded; nothing swapped, so nothing to roll back"; exit 0; fi
+          case "$PREV" in "$SRC".prev-*) ;; *) echo "Unexpected previous release path: $PREV"; exit 1;; esac
+          FAILED="$SRC.failed-$(date -u +%Y%m%d%H%M%S)"
+          $SUDO mv "$SRC" "$FAILED"
+          $SUDO mv "$PREV" "$SRC"
+          if $SUDO test -f "$PREV.nginx.conf"; then $SUDO docker cp "$PREV.nginx.conf" "$CONTAINER:$CONF_PATH"; fi
+          if $SUDO test -f "$PREV.deployed-sha"; then $SUDO cp "$PREV.deployed-sha" "$SRC.deployed-sha"; else $SUDO rm -f "$SRC.deployed-sha"; fi
+          $SUDO rm -f "$SRC.last-prev"
+          $SUDO docker restart "$CONTAINER" > /dev/null
+          echo "Rolled back to $PREV. Failed release kept at $FAILED"
+          REMOTE
