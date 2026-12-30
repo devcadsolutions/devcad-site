@@ -5,7 +5,8 @@
 #
 # The boxes, each off by default:
 #   deploy_leftovers - deletes leftovers of the site deploys in this repo: failed releases
-#                      (*.failed-*), half-finished uploads (*.incoming-*), upload files in /tmp
+#                      (*.failed-*) and half-finished uploads (*.incoming-*) untouched for a
+#                      day (so a deploy running at the same time is safe), upload files in /tmp
 #                      older than a day, and PDFNest patch backups (index.html.bak-*) older
 #                      than 14 days. The live sites and their newest previous releases stay.
 #   docker_unused    - deletes Docker images not tagged and not used by any container, and the
@@ -104,14 +105,18 @@ jobs:
             for c in devcad-main devcad-ai; do
               src=$($SUDO docker inspect -f '{{range .Mounts}}{{if eq .Destination "/usr/share/nginx/html"}}{{.Source}}{{end}}{{end}}' "$c" 2>/dev/null)
               [ -n "$src" ] || continue
+              # Only ones untouched for a day, so a deploy running right now keeps its staging folder
               for d in "$src".failed-* "$src".incoming-*; do
                 [ -e "$d" ] || continue
-                case "$d" in "$src".failed-*|"$src".incoming-*) echo "rm $d"; $SUDO rm -rf "$d";; esac
+                case "$d" in "$src".failed-*|"$src".incoming-*) ;; *) continue;; esac
+                [ -n "$($SUDO find "$d" -maxdepth 0 -mmin +1440 2>/dev/null)" ] || { echo "keep $d (changed in the last day)"; continue; }
+                echo "rm $d"; $SUDO rm -rf "$d"
               done
             done
             $SUDO find /tmp -maxdepth 1 -type f \( -name 'ai-devcad-*' -o -name 'studio-*.tgz' \) -mtime +1 -print -delete 2>/dev/null
+            # -delete can't be combined with -prune, so remove with -exec
             $SUDO find / -xdev \( -path /proc -o -path /sys -o -path /var/lib/docker \) -prune -o \
-              -type f -name 'index.html.bak-*' -mtime +14 -print -delete 2>/dev/null
+              -type f -name 'index.html.bak-*' -mtime +14 -print -exec rm -f {} + 2>/dev/null || echo "::warning::Could not remove some old backups"
             changed=1
           fi
           if [ "$DOCKER_UNUSED" = true ]; then
