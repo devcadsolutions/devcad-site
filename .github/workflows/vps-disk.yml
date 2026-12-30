@@ -1,0 +1,140 @@
+# Shows what is using disk space on the VPS, and optionally frees space that is safe to free.
+#
+# Run it by hand: Actions > VPS disk report and cleanup > Run workflow.
+# With every box unticked it only reads and reports; nothing on the server changes.
+#
+# The boxes, each off by default:
+#   deploy_leftovers - deletes leftovers of the site deploys in this repo: failed releases
+#                      (*.failed-*), half-finished uploads (*.incoming-*), upload files in /tmp
+#                      older than a day, and PDFNest patch backups (index.html.bak-*) older
+#                      than 14 days. The live sites and their newest previous releases stay.
+#   docker_unused    - deletes Docker images not tagged and not used by any container, and the
+#                      Docker build cache. Running containers and the images they use stay.
+#   old_logs         - trims the system journal to the last 14 days and empties Docker container
+#                      logs over 100 MB (containers keep running; old log lines are gone).
+# Uses the repository secrets VPS_HOST, VPS_USER, VPS_SSH_KEY and the optional variable VPS_PORT.
+
+name: VPS disk report and cleanup
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_leftovers:
+        description: Delete deploy leftovers (failed releases, stale uploads, old backups)
+        type: boolean
+        default: false
+      docker_unused:
+        description: Delete unused Docker images and build cache
+        type: boolean
+        default: false
+      old_logs:
+        description: Trim system logs to 14 days and empty container logs over 100 MB
+        type: boolean
+        default: false
+
+concurrency:
+  group: vps-disk
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  disk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PORT: ${{ vars.VPS_PORT || '22' }}
+    steps:
+      - name: Set up SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -uo pipefail
+          for v in VPS_HOST VPS_USER VPS_SSH_KEY; do
+            [ -n "${!v}" ] || { echo "::error::Missing repository secret $v"; exit 1; }
+          done
+          mkdir -p ~/.ssh
+          if printf '%s' "$VPS_SSH_KEY" | grep -q 'BEGIN'; then
+            printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/deploy_key
+          else
+            printf '%s' "$VPS_SSH_KEY" | tr -d ' \r\n\t' | base64 -d > ~/.ssh/deploy_key 2>/dev/null || true
+          fi
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1 || { echo "::error::VPS_SSH_KEY is not a valid private key"; exit 1; }
+          for i in $(seq 1 10); do
+            if ssh-keyscan -T 15 -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then exit 0; fi
+            echo "SSH not answering yet (try $i), waiting $((i * 10))s"; sleep $((i * 10))
+          done
+          echo "::error::Could not reach the VPS on SSH port $PORT"; exit 1
+
+      - name: Report and clean up
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          DEPLOY_LEFTOVERS: ${{ inputs.deploy_leftovers }}
+          DOCKER_UNUSED: ${{ inputs.docker_unused }}
+          OLD_LOGS: ${{ inputs.old_logs }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            "DEPLOY_LEFTOVERS='$DEPLOY_LEFTOVERS' DOCKER_UNUSED='$DOCKER_UNUSED' OLD_LOGS='$OLD_LOGS' bash -s" <<'REMOTE' | tee /tmp/report.txt
+          set -uo pipefail
+          SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo -n"
+          report() {
+            echo "### Disk"; df -h -x tmpfs -x devtmpfs -x overlay 2>/dev/null
+            echo; echo "### Docker"; $SUDO docker system df 2>/dev/null || echo "docker not available"
+            echo; echo "### Largest folders (top 2 levels under /, same disk)"
+            $SUDO du -xh --max-depth=2 / 2>/dev/null | sort -rh | head -25
+            echo; echo "### Container logs over 50 MB"
+            $SUDO find /var/lib/docker/containers -name '*-json.log' -size +50M -exec ls -lh {} \; 2>/dev/null | awk '{print $5, $9}'
+            echo; echo "### System journal"; $SUDO journalctl --disk-usage 2>/dev/null || true
+            echo; echo "### Site web roots and their saved copies"
+            for c in devcad-main devcad-ai; do
+              src=$($SUDO docker inspect -f '{{range .Mounts}}{{if eq .Destination "/usr/share/nginx/html"}}{{.Source}}{{end}}{{end}}' "$c" 2>/dev/null)
+              [ -n "$src" ] && $SUDO sh -c "du -sh '$src' '$src'.* 2>/dev/null"
+            done
+            [ -d /opt/devcad-web-studio/releases ] && $SUDO du -sh /opt/devcad-web-studio/releases/* 2>/dev/null
+          }
+          echo "## Before"; report
+          changed=0
+          if [ "$DEPLOY_LEFTOVERS" = true ]; then
+            echo; echo "## Deleting deploy leftovers"
+            for c in devcad-main devcad-ai; do
+              src=$($SUDO docker inspect -f '{{range .Mounts}}{{if eq .Destination "/usr/share/nginx/html"}}{{.Source}}{{end}}{{end}}' "$c" 2>/dev/null)
+              [ -n "$src" ] || continue
+              for d in "$src".failed-* "$src".incoming-*; do
+                [ -e "$d" ] || continue
+                case "$d" in "$src".failed-*|"$src".incoming-*) echo "rm $d"; $SUDO rm -rf "$d";; esac
+              done
+            done
+            $SUDO find /tmp -maxdepth 1 -type f \( -name 'ai-devcad-*' -o -name 'studio-*.tgz' \) -mtime +1 -print -delete 2>/dev/null
+            $SUDO find / -xdev \( -path /proc -o -path /sys -o -path /var/lib/docker \) -prune -o \
+              -type f -name 'index.html.bak-*' -mtime +14 -print -delete 2>/dev/null
+            changed=1
+          fi
+          if [ "$DOCKER_UNUSED" = true ]; then
+            echo; echo "## Deleting unused Docker images and build cache"
+            $SUDO docker image prune -f
+            $SUDO docker builder prune -f
+            changed=1
+          fi
+          if [ "$OLD_LOGS" = true ]; then
+            echo; echo "## Trimming logs"
+            $SUDO journalctl --vacuum-time=14d 2>&1 | tail -1
+            $SUDO find /var/lib/docker/containers -name '*-json.log' -size +100M -print -exec truncate -s 0 {} \; 2>/dev/null
+            changed=1
+          fi
+          if [ "$changed" = 1 ]; then echo; echo "## After"; df -h -x tmpfs -x devtmpfs -x overlay 2>/dev/null; $SUDO docker system df 2>/dev/null; fi
+          REMOTE
+          { echo '```'; cat /tmp/report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the sites still load
+        if: inputs.deploy_leftovers || inputs.docker_unused || inputs.old_logs
+        run: |
+          ok=1
+          for url in https://devcad.tech/ https://website.devcad.tech/ https://ai.devcad.tech/; do
+            curl -fsS -o /dev/null --retry 3 --retry-delay 5 --retry-all-errors "$url" && echo "OK $url" || { echo "::error::$url did not load"; ok=0; }
+          done
+          [ "$ok" = 1 ]
